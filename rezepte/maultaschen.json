@@ -196,7 +196,7 @@
     {
       "id": "s-ziehen",
       "titel": "in Brühe ziehen",
-      "anweisung": "In siedender, nicht kochender Brühe ziehen lassen, bis sie oben schwimmen. Sprudelndes Wasser reißt sie auf.",
+      "anweisung": "In siedender, nicht kochender Brühe 15 bis 20 Minuten gar ziehen lassen. Sie steigen schon vorher auf; gar ist die Füllung erst nach der vollen Zeit. Sprudelndes Wasser reißt sie auf.",
       "dauer_s": 900,
       "zutaten": [
         "z-bruehe"

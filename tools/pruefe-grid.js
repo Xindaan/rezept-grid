@@ -592,7 +592,7 @@ pruefe("Einkauf: Eier aus beiden Rezepten zusammen",
   posten(liste, "Eier", null)[0].menge, 9);
 pruefe("Einkauf: Wasser bleibt getrennt (skaliert vs. fix)",
   posten(liste, "Wasser").map(function (p) { return [p.einheit, p.menge, p.fix]; }),
-  [["ml", 100, false], ["l", 4, true]]);
+  [["ml", 150, false], ["l", 4, true]]);  // 150 ml seit T-0084
 pruefe("Einkauf: mengenlose Zutat einmal, ohne Menge",
   (function () {
     var m = posten(liste, "Muskatnuss");
@@ -1250,7 +1250,7 @@ pruefe("Manifest aktuell (sonst: node tools/build-manifest.js)", manifestMaengel
     ["Arbeit=1 Std", "ohne Zutun=15 Min", "gesamt=1 Std 15 Min"]);
   pruefe("Kennzahlen/DOM: Spaetzle",
     kacheln("spaetzle"),
-    ["Arbeit=28 Min", "ohne Zutun=20 Min", "gesamt=48 Min"]);
+    ["Arbeit=18 Min", "ohne Zutun=30 Min", "gesamt=48 Min"]);  // Wasser aufsetzen laeuft von allein (T-0084)
 
   // Die eigentliche Zusage aus T-0053: was der Leser addiert, geht auf.
   // Auf der ANZEIGE geprueft, nicht auf den Rohwerten — dort entsteht der
@@ -1288,7 +1288,7 @@ pruefe("Manifest aktuell (sonst: node tools/build-manifest.js)", manifestMaengel
   // Planende entsprechend an. 45 + 105 = 150 Min.
   pruefe("Kennzahlen/DOM: Pfannkuchen",
     kacheln("pfannkuchen"),
-    ["Arbeit=45 Min", "ohne Zutun=1 Std 45 Min", "gesamt=2 Std 30 Min"]);
+    ["Arbeit=53 Min", "ohne Zutun=1 Std 37 Min", "gesamt=2 Std 30 Min"]);  // Formen 8 Min Arbeit, Nachgehen von allein (T-0084)
 })();
 
 // --- 5a5b. Die Spaltenbreiten landen wirklich im DOM (T-0055) --------
@@ -1321,7 +1321,7 @@ pruefe("Manifest aktuell (sonst: node tools/build-manifest.js)", manifestMaengel
   pruefe("Breiten/DOM: die Mindestbreite steht an der Tabelle",
     pk.tabelle.style.minWidth, Z.noetigeBreite(pk.modell.spaltenAnzahl) + "px");
   pruefe("Breiten/DOM: und sie ist die gerechnete, nicht irgendeine",
-    pk.tabelle.style.minWidth, "739px");
+    pk.tabelle.style.minWidth, "862px");  // sieben Spalten seit T-0084
   pruefe("Breiten/DOM: eine col je Spalte plus die beiden Zutatenspalten",
     pk.breiten.length, pk.modell.spaltenAnzahl + 2);
   pruefe("Breiten/DOM: keine col bleibt ohne Breite",

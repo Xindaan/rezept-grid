@@ -104,6 +104,10 @@ Drei Faustregeln:
   landet, entscheidet der Plan, nicht die Reihenfolge im Array.
 - `unbeaufsichtigt: true` gehört an **jede** echte Wartezeit. Fehlt es,
   hält die Stufe die Hände besetzt, und alles Parallele rutscht dahinter.
+  Warten aufs Sieden ist Wartezeit (Spätzle: „Wasser aufsetzen“). Eine
+  Stufe mit Handgriff UND Wartezeit wird geteilt (Pfannkuchen: „Kugeln
+  formen“, dann „nochmals gehen lassen“). Wer die Hitze regeln muss,
+  arbeitet (Maultaschen: „in Brühe ziehen“).
 - `zeit_gesamt_s` ist das Ende dieses Plans, nicht die Summe der Dauern
   und auch nicht der reine kritische Pfad. `pruefe-grid.js` meldet es,
   wenn beides auseinanderfällt: **unter** dem Plan ist ein harter Fehler

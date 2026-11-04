@@ -349,7 +349,7 @@ window.REZEPTE["maultaschen"] = {
     {
       "id": "s-ziehen",
       "titel": "in Brühe ziehen",
-      "anweisung": "In siedender, nicht kochender Brühe ziehen lassen, bis sie oben schwimmen. Sprudelndes Wasser reißt sie auf.",
+      "anweisung": "In siedender, nicht kochender Brühe 15 bis 20 Minuten gar ziehen lassen. Sie steigen schon vorher auf; gar ist die Füllung erst nach der vollen Zeit. Sprudelndes Wasser reißt sie auf.",
       "dauer_s": 900,
       "zutaten": [
         "z-bruehe"
@@ -578,10 +578,10 @@ window.REZEPTE["pfannkuchen"] = {
   "schema": 1,
   "id": "pfannkuchen",
   "titel": "Pfannkuchen",
-  "untertitel": "Hefeteig, ausgebacken, mit Konfitüre gefüllt — was sonst.",
+  "untertitel": "Hefeteig, ausgebacken, mit Konfitüre gefüllt",
   "portionen": 12,
   "portionen_einheit": "Stück",
-  "zeit_aktiv_s": 2700,
+  "zeit_aktiv_s": 3180,
   "zeit_gesamt_s": 9000,
   "gefaess": "Rührschüssel, weiter Topf mit hohem Rand, Spritzbeutel",
   "tags": [
@@ -732,13 +732,23 @@ window.REZEPTE["pfannkuchen"] = {
     },
     {
       "id": "s-formen",
-      "titel": "formen und ruhen",
-      "anweisung": "Zwölf Kugeln abstechen, auf bemehltem Tuch nochmals gehen lassen. Nicht mehr kneten, sonst fällt die Luft zusammen.",
-      "dauer_s": 1800,
-      "unbeaufsichtigt": true,
+      "titel": "Kugeln formen",
+      "anweisung": "Zwölf Kugeln abstechen und auf ein bemehltes Tuch setzen. Nicht mehr kneten, sonst fällt die Luft zusammen.",
+      "dauer_s": 480,
       "zutaten": [],
       "vorstufen": [
         "s-gehen"
+      ]
+    },
+    {
+      "id": "s-nachgehen",
+      "titel": "nochmals gehen lassen",
+      "anweisung": "Zugedeckt auf dem Tuch nochmals gehen lassen, bis die Kugeln sichtbar aufgegangen sind.",
+      "dauer_s": 1320,
+      "unbeaufsichtigt": true,
+      "zutaten": [],
+      "vorstufen": [
+        "s-formen"
       ]
     },
     {
@@ -751,7 +761,7 @@ window.REZEPTE["pfannkuchen"] = {
         "z-butterschmalz"
       ],
       "vorstufen": [
-        "s-formen"
+        "s-nachgehen"
       ]
     },
     {
@@ -769,7 +779,7 @@ window.REZEPTE["pfannkuchen"] = {
     }
   ],
   "hinweise": [
-    "Wer sie als Berliner oder Krapfen kennt, meint dasselbe Gebäck. Das flache aus der Pfanne heißt Eierkuchen und steht in dieser Sammlung unter eigenem Namen.",
+    "Wer sie als Berliner oder Krapfen kennt, meint dasselbe Gebäck. Das flache aus der Pfanne ist der Eierkuchen.",
     "Der helle Ring rundherum entsteht nur, wenn das Fett nicht zu heiß ist und die Kugeln beim ersten Backen schwimmen dürfen.",
     "Am selben Tag essen. Hefegebäck mit Fett wird über Nacht zäh."
   ]
@@ -782,7 +792,7 @@ window.REZEPTE["spaetzle"] = {
   "untertitel": "Vom Brett geschabt — vier Zutaten, der Rest ist Armkraft",
   "portionen": 4,
   "portionen_einheit": "Portionen",
-  "zeit_aktiv_s": 1680,
+  "zeit_aktiv_s": 1080,
   "zeit_gesamt_s": 2880,
   "gefaess": "Rührschüssel, weiter Topf, Spätzlebrett und Palette",
   "tags": [
@@ -810,7 +820,7 @@ window.REZEPTE["spaetzle"] = {
     {
       "id": "z-wasser",
       "name": "Wasser",
-      "menge": 100,
+      "menge": 150,
       "einheit": "ml",
       "notiz": "kalt, nach Bedarf"
     },
@@ -868,6 +878,18 @@ window.REZEPTE["spaetzle"] = {
       "vorstufen": []
     },
     {
+      "id": "s-wasser",
+      "titel": "Wasser aufsetzen",
+      "anweisung": "Reichlich Wasser salzen und aufkochen. Danach die Hitze zurücknehmen, es soll sieden und nicht sprudeln.",
+      "dauer_s": 600,
+      "unbeaufsichtigt": true,
+      "zutaten": [
+        "z-kochwasser",
+        "z-kochsalz"
+      ],
+      "vorstufen": []
+    },
+    {
       "id": "s-ruhen",
       "titel": "ruhen lassen",
       "anweisung": "Zugedeckt stehen lassen. Der Teig entspannt sich und lässt sich danach sauber schaben.",
@@ -877,17 +899,6 @@ window.REZEPTE["spaetzle"] = {
       "vorstufen": [
         "s-teig"
       ]
-    },
-    {
-      "id": "s-wasser",
-      "titel": "Wasser aufsetzen",
-      "anweisung": "Reichlich Wasser salzen und aufkochen. Danach die Hitze zurücknehmen, es soll sieden und nicht sprudeln.",
-      "dauer_s": 600,
-      "zutaten": [
-        "z-kochwasser",
-        "z-kochsalz"
-      ],
-      "vorstufen": []
     },
     {
       "id": "s-schaben",

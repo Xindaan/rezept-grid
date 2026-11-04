@@ -35,9 +35,10 @@ nachstellen.
   Strang (zutatenlos, ohne Vorstufe) faellt aus Plan, Achse, Kennzahlen
   und Kochmodus (grid.js, "hat weder neue Zutaten noch eine gueltige
   Vorstufe"); gemessen Ofen 20 + Teig 5 + Backen 30 ergibt 35 statt 50
-  Min. Entscheidung offen: Modell traegt zutatenlose Wurzelstufen (Spalte
-  ueber den Block der Nachfolger) ODER die Anleitung schreibt einen
-  Ausweg fest; die Meldung muss den Ausweg nennen. (b) Werkzeug:
+  Min. **Entschieden (2026-11-04): das Modell traegt zutatenlose
+  Wurzelstufen** (eigene Spalte ueber dem Block der Stufe, die auf sie
+  wartet; in Plan, Achse, Kennzahlen und Kochmodus). Verworfen: Ausweg
+  nur in der Anleitung (Ofenzeit fehlte in der Gesamtzeit). (b) Werkzeug:
   `pruefe-grid.js` ohne Einzeldatei-Modus und ohne Plan-Ausdruck; die
   Meldung "beginnt vor ..., steht im JSON dahinter" nennt keine Planzeit.
   Befunde planer-8 (bestaetigt, niedrig), daten-3 (bestaetigt, mittel),
@@ -88,14 +89,6 @@ nachstellen.
   (kein Merkmal "Vorrat"). Befunde mengen-5/-9/-10/-12/-13/-14/-15,
   daten-10/-11, architektur-5. Alles niedrig oder ohne Gate.
 
-- **T-0084** **Rezeptinhalte pruefen (Kuechenurteile, nicht gerechnet).**
-  Maultaschen: "bis sie oben schwimmen" als Garzeichen bei roher
-  Fleischfuellung (daten-7, plausibel). "unbeaufsichtigt" uneinheitlich:
-  Spaetzle-Wasser zaehlt als Arbeit, Omelett-Stocken als Pause (daten-9).
-  Spaetzle-Teig mit 100 ml Wasser auf 400 g Mehl eher fest (daten-12, aus
-  dem Gedaechtnis, gegenpruefen). Pfannkuchen: Selbstverweis auf die
-  Sammlung und Plauderton (daten-14). Entscheidung beim Maintainer.
-
 - **T-0085** **Wartbarkeit und Doku-Stand.** `el()` dreimal byte-gleich;
   Zutatenzeile und Stufenmarken in Tabelle und Stufenliste getrennt
   gebaut; render.js mit fuenf Zustaendigkeiten; sechs von sechzehn
@@ -133,6 +126,27 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0084** (2026-11-04) **Kuechenurteile entschieden und umgesetzt.**
+  Maintainer-Entscheidung per Kurzvorlage. (a) Maultaschen: "15 bis 20
+  Minuten gar ziehen lassen; sie steigen schon vorher auf, gar ist die
+  Fuellung erst nach der vollen Zeit" statt "bis sie oben schwimmen"
+  (rohe Fleischfuellung). (b) Regel "Warten ohne Handgriff laeuft von
+  allein, Hitze regeln ist Arbeit", in Fallstrick 7 festgeschrieben:
+  Spaetzle "Wasser aufsetzen" unbeaufsichtigt (Arbeit 28 -> 18 Min, im
+  Array vor "ruhen lassen", wie der Plan es beginnt); Pfannkuchen "formen
+  und ruhen" geteilt in "Kugeln formen" (8 Min Arbeit) und "nochmals
+  gehen lassen" (22 Min), Arbeit 45 -> 53 Min, gesamt unveraendert.
+  Abweichung von der Vorlage: Omelett "stocken lassen" bleibt
+  unbeaufsichtigt — die Anweisung sagt "ohne Ruehren", und als Arbeit
+  legte der Planer das Schnittlauchschneiden zwischen Eingiessen und
+  Stocken. (c) Spaetzle-Wasser 100 -> 150 ml, belegt im Rohtext von
+  oekotest.de (140-180 ml) und rewe.de (125 ml) auf 400 g Mehl und 4
+  Eier; der Hinweis "gepresst: Teig etwas fester" bleibt, keine Quelle
+  stuetzt eine Richtung. (d) Pfannkuchen: Untertitel ohne "was sonst",
+  Hinweis ohne Selbstverweis auf die Sammlung. Vier Sollwerte nach den
+  neuen Werten nachgezogen (Wassermenge, zwei Kopfzeilen, Mindestbreite
+  862 px fuer sieben Spalten). 355/355, im Browser ohne Meldung.
 
 - **T-0076** (2026-11-04) **Kochmodus: Fokus, Tastatur, Wachhalter,
   Ton.** Start legt den Fokus auf "Weiter" (bei gesperrtem Weiter auf
