@@ -89,6 +89,11 @@ function knotenBauen(tagName) {
     addEventListener: function (art, fn) {
       (zuhoerer[art] = zuhoerer[art] || []).push(fn);
     },
+    // Fokus (T-0076): nur so viel, dass document.activeElement stimmt.
+    // Verborgen/disabled prueft die Attrappe nicht — das misst der Browser.
+    focus: function () {
+      if (globalThis.document) globalThis.document.activeElement = this;
+    },
     // Kein echtes Bubbling — die Pruefungen loesen direkt am Knoten aus.
     ausloesen: function (art, ereignis) {
       (zuhoerer[art] || []).forEach(function (fn) {
@@ -346,7 +351,8 @@ function anmelden(ziel) {
     },
     addEventListener: function () {},
     removeEventListener: function () {},
-    querySelectorAll: function (a) { return suchen(body, a); }
+    querySelectorAll: function (a) { return suchen(body, a); },
+    activeElement: body
   };
   g.window = g;
   g.history = { replaceState: function () {} };

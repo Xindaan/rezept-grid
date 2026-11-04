@@ -1939,6 +1939,122 @@ pruefe("Manifest aktuell (sonst: node tools/build-manifest.js)", manifestMaengel
   pruefe("Alarm: ohne Vibration, Ton und Wake Lock wirft nichts", geworfen, null);
 })();
 
+// --- Kochmodus: Fokus, Tastatur, Wachhalter, Ton (T-0076) -------------
+(function () {
+  var sp = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, "spaetzle.json"), "utf8"));
+  var ziel = DOM.knotenBauen("div");
+  R.rezeptRendern(sp, ziel);
+  var tasten = [];
+  var echtAdd = document.addEventListener, echtRemove = document.removeEventListener;
+  document.addEventListener = function (art, fn) { if (art === "keydown") tasten.push(fn); };
+  document.removeEventListener = function (art, fn) {
+    if (art === "keydown") tasten = tasten.filter(function (f) { return f !== fn; });
+  };
+  var startKnopf = ziel.querySelector(".koch-start");
+  startKnopf.focus();
+  startKnopf.ausloesen("click");
+  pruefe("Kochmodus/T-0076: beim Start geht der Fokus auf Weiter",
+    document.activeElement && document.activeElement.textContent, "Weiter");
+  var zaehler = function () { return document.body.querySelector(".koch-zaehler").textContent; };
+  var vorher = zaehler();
+  function taste(e) {
+    e.preventDefault = function () {};
+    tasten.slice().forEach(function (fn) { fn(e); });
+  }
+  taste({ key: "ArrowRight", altKey: true });
+  taste({ key: "ArrowRight", metaKey: true });
+  pruefe("Kochmodus/T-0076: Pfeil mit Modifier gehoert dem Browser", zaehler(), vorher);
+  taste({ key: "ArrowRight", repeat: true });
+  pruefe("Kochmodus/T-0076: eine gehaltene Taste blaettert nicht", zaehler(), vorher);
+  taste({ key: "ArrowRight" });
+  pruefe("Kochmodus/T-0076: der blanke Pfeil blaettert weiter (Gegenprobe)",
+    zaehler() !== vorher, true);
+  taste({ key: "Escape" });
+  pruefe("Kochmodus/T-0076: nach dem Beenden steht der Fokus wieder auf dem Startknopf",
+    document.activeElement === startKnopf, true);
+  document.addEventListener = echtAdd;
+  document.removeEventListener = echtRemove;
+  document.activeElement = document.body;
+})();
+
+(function () {
+  // Wake Lock mit steuerbarem Promise: `einloesen` liefert die Sperre aus.
+  var anfragen = 0, offen = null, freigegeben = 0, sicht = null;
+  function sentinel() {
+    var hoerer = null;
+    return {
+      released: false,
+      release: function () { this.released = true; freigegeben++; if (hoerer) hoerer(); },
+      addEventListener: function (art, fn) { if (art === "release") hoerer = fn; },
+      browserGibtFrei: function () { this.released = true; if (hoerer) hoerer(); }
+    };
+  }
+  var nav = { wakeLock: { request: function () {
+    anfragen++;
+    return { then: function (ok) { offen = ok; } };
+  } } };
+  var doc = {
+    visibilityState: "visible",
+    addEventListener: function (art, fn) { if (art === "visibilitychange") sicht = fn; },
+    removeEventListener: function (art, fn) { if (sicht === fn) sicht = null; }
+  };
+  function einloesen() { var s = sentinel(); var f = offen; offen = null; f(s); return s; }
+
+  var w = K.wachhalterBauen(nav, doc);
+  w.an();
+  var erste = einloesen();
+  erste.browserGibtFrei();
+  doc.visibilityState = "hidden"; sicht();
+  pruefe("Wachhalter/T-0076: verborgen wird nichts angefordert", anfragen, 1);
+  doc.visibilityState = "visible"; sicht();
+  pruefe("Wachhalter/T-0076: nach dem Zurueckkommen neu angefordert", anfragen, 2);
+  einloesen();
+  w.aus();
+  pruefe("Wachhalter/T-0076: Beenden gibt frei und hoert nicht mehr zu",
+    [freigegeben, sicht], [1, null]);
+
+  // Beenden, bevor das Promise kommt: die spaete Sperre geht sofort zurueck.
+  var w2 = K.wachhalterBauen(nav, doc);
+  freigegeben = 0;
+  w2.an();
+  w2.aus();
+  var spaet = einloesen();
+  pruefe("Wachhalter/T-0076: eine nach dem Beenden eintreffende Sperre wird freigegeben",
+    spaet.released, true);
+})();
+
+(function () {
+  // Ton: beim Alarm wird ein unterbrochener Kontext wieder angeworfen.
+  var resumes = 0;
+  function FakeAC() {
+    this.state = "running"; this.currentTime = 0; this.destination = {};
+  }
+  FakeAC.prototype.resume = function () { resumes++; this.state = "running"; };
+  FakeAC.prototype.createOscillator = function () {
+    return { frequency: {}, connect: function () {}, start: function () {}, stop: function () {} };
+  };
+  FakeAC.prototype.createGain = function () {
+    return { gain: { exponentialRampToValueAtTime: function () {} }, connect: function () {} };
+  };
+  var alt = globalThis.AudioContext;
+  globalThis.AudioContext = FakeAC;
+  var g = K.signalgeberBauen();
+  g.vorbereiten();               // Kontext entsteht, laeuft
+  var k = null;
+  globalThis.AudioContext = function () { k = new FakeAC(); return k; };
+  var g2 = K.signalgeberBauen();
+  g2.vorbereiten();
+  k.state = "interrupted";       // iOS nach dem Sperren
+  resumes = 0;
+  g2.abgelaufen();
+  pruefe("Signal/T-0076: der Alarm wirft einen unterbrochenen Tonkontext wieder an", resumes, 1);
+  k.state = "running"; resumes = 0;
+  g2.abgelaufen();
+  pruefe("Signal/T-0076: ein laufender Kontext wird in Ruhe gelassen", resumes, 0);
+  globalThis.AudioContext = alt;
+  if (alt === undefined) delete globalThis.AudioContext;
+})();
+
 // Isomorphie-Fund zu T-0051: dieselbe Klasse in der Uebersicht. Beim
 // Anhaken eines Rezepts taucht die Leiste "N Rezepte gewaehlt" auf —
 // eine Zustandsaenderung, die vorher nur zu sehen war.

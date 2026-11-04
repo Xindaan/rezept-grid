@@ -31,12 +31,15 @@ Dann http://localhost:8412 aufrufen.
 - **Einkaufsliste**: In der Übersicht Rezepte ankreuzen, dann
   „Einkaufsliste öffnen". Zutaten werden über die gewählten Rezepte
   addiert (gleicher Name **und** gleiche Einheit), je Rezept lässt sich
-  die Portionszahl einstellen, Posten lassen sich abhaken. Die Auswahl
-  steht in der URL — die Liste ist damit teilbar und übersteht ein
-  Neuladen.
+  die Portionszahl einstellen (Vorgabe: die zuletzt am Rezept gewählte),
+  Posten lassen sich abhaken; die Haken gelten nur für diese Auswahl.
+  Die Auswahl steht in der URL — die Liste ist damit teilbar und
+  übersteht ein Neuladen. Rezepte aus dem Link, die es nicht gibt,
+  werden genannt.
 - **Kochmodus**: blendet alles aus, was gerade nicht dran ist, und zeigt
   je Stufe die **neu** dazukommenden Zutaten, die Anweisung und einen
-  Countdown. Navigation per Knopf, Pfeiltasten oder Escape zum Beenden.
+  Countdown. Navigation per Knopf, Pfeiltasten (ohne Umschalt-, Alt-,
+  Strg- oder Befehlstaste) oder Escape zum Beenden.
 
 ## Ein Rezept hinzufügen
 

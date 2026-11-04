@@ -244,6 +244,12 @@
         try {
           var k = tonKontext();
           if (!k) return;
+          // Der Browser kann den Kontext seit dem Start unterbrochen haben
+          // (iOS beim Sperren: "interrupted", Chrome: "suspended").
+          // Ohne resume() bleiben die Toene stumm (T-0076, zustand-4).
+          if (k.state !== "running" && k.resume) {
+            try { k.resume(); } catch (e) { /* dann eben ohne Ton */ }
+          }
           // Zwei kurze Toene statt eines langen: ein Piepen geht im
           // Kuechenlaerm unter, ein Muster faellt auf.
           [0, 0.35].forEach(function (versatz) {
@@ -269,22 +275,57 @@
   // Bildschirmsperre. Getrennt vom Signalgeber, weil sie am Kochmodus
   // haengt und nicht am Timer: der Schirm soll bleiben, solange gekocht
   // wird, nicht nur solange eine Uhr laeuft.
-  function wachhalterBauen() {
-    var sperre = null;
+  //
+  // Zwei Eigenheiten der Schnittstelle, die vorher durchrutschten (T-0076):
+  //   * Der Browser gibt die Sperre frei, sobald die Seite verborgen ist
+  //     (App-Wechsel, Schirm aus). Kommt sie zurueck, wird neu angefordert
+  //     — sonst geht der Schirm nach dem ersten Weglegen beim Kochen aus.
+  //   * Die Anforderung ist ein Promise. Kommt Beenden davor, wird die
+  //     spaet eintreffende Sperre sofort zurueckgegeben, statt den Schirm
+  //     ausserhalb des Kochmodus wachzuhalten.
+  // `nav` und `doc` sind fuer die Pruefung einsetzbar.
+  function wachhalterBauen(nav, doc) {
+    var sperre = null, gewollt = false, unterwegs = false;
+    function navigator_() { return nav || global.navigator; }
+    function dokument() { return doc || global.document; }
+
+    function anfordern() {
+      try {
+        var n = navigator_();
+        if (!gewollt || sperre || unterwegs || !n || !n.wakeLock) return;
+        unterwegs = true;
+        n.wakeLock.request("screen").then(function (s) {
+          unterwegs = false;
+          if (!gewollt) { try { s.release(); } catch (e) { /* egal */ } return; }
+          sperre = s;
+          if (s.addEventListener) {
+            s.addEventListener("release", function () { if (sperre === s) sperre = null; });
+          }
+        }, function () { unterwegs = false; /* abgelehnt, etwa ohne https */ });
+      } catch (e) { unterwegs = false; /* dann geht der Schirm eben aus */ }
+    }
+
+    function sichtWechsel() {
+      var d = dokument();
+      // Die alte Sperre hat der Browser beim Verbergen freigegeben; ihr
+      // "release"-Hoerer hat `sperre` dabei geleert.
+      if (d && d.visibilityState === "visible") anfordern();
+    }
+
     return {
       an: function () {
-        try {
-          var nav = global.navigator;
-          if (!nav || !nav.wakeLock || sperre) return;
-          nav.wakeLock.request("screen").then(function (s) {
-            sperre = s;
-          }, function () { /* abgelehnt, etwa weil kein https */ });
-        } catch (e) { /* dann geht der Schirm eben aus */ }
+        if (gewollt) return;
+        gewollt = true;
+        try { var d = dokument(); if (d) d.addEventListener("visibilitychange", sichtWechsel); } catch (e) { /* ohne */ }
+        anfordern();
       },
       aus: function () {
+        gewollt = false;
+        try { var d = dokument(); if (d) d.removeEventListener("visibilitychange", sichtWechsel); } catch (e) { /* ohne */ }
         try {
-          if (sperre) { sperre.release(); sperre = null; }
+          if (sperre) { sperre.release(); }
         } catch (e) { /* nichts zu tun */ }
+        sperre = null;
       }
     };
   }
@@ -324,6 +365,7 @@
     var werk = uhrwerkBauen(dauern);
     var ticker = null;
     var leiste = null;
+    var rueckFokus = null;
     var felder = {};
     var nebenherKnoepfe = {};
     var signal = geber || signalgeberBauen();
@@ -553,8 +595,13 @@
     }
 
     // --- Tastatur ----------------------------------------------------
+    // Ohne Modifier (T-0076, zustand-6): Alt+Links ist "Zurueck" im
+    // Browser und gehoert nicht dem Kochmodus. Eine gehaltene Taste
+    // blaettert nicht durch alle Stufen.
     function tastatur(ereignis) {
+      if (ereignis.altKey || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey) return;
       if (ereignis.key === "Escape") { beenden(); return; }
+      if (ereignis.repeat) return;
       if (ereignis.key === "ArrowRight") { ereignis.preventDefault(); gehe(aktiv + 1); }
       if (ereignis.key === "ArrowLeft") { ereignis.preventDefault(); gehe(aktiv - 1); }
     }
@@ -562,6 +609,11 @@
     // --- Auf-/Abbau --------------------------------------------------
     function leisteBauen() {
       var box = el("div", "koch-leiste");
+      // Benannte Region, und fokussierbar fuer den Fall, dass "Weiter"
+      // gesperrt ist (letzte Stufe).
+      box.setAttribute("role", "region");
+      box.setAttribute("aria-label", "Kochmodus");
+      box.tabIndex = -1;
 
       // Live-Region (T-0051). Im Kochmodus ist das ganze Feedback reine
       // Textaenderung — Zaehler, Titel, Anweisung. Ohne aria-live sagt
@@ -663,6 +715,11 @@
         start = stand.aktiv;
         document.addEventListener("pointerdown", freischalten, true);
       }
+      // Fokus in die Leiste (T-0076, ui-gross-1): der Startknopf wird per
+      // CSS unsichtbar, und die Leiste haengt am Ende von body, 23
+      // Tab-Stopps entfernt. Wohin er beim Beenden zurueckgeht, merkt
+      // sich `rueckFokus`.
+      rueckFokus = document.activeElement || null;
       leiste = leisteBauen();
       nebenherKnoepfe = {};
       document.body.appendChild(leiste);
@@ -671,6 +728,11 @@
       wach.an();
       gehe(start);
       tickerPflegen();
+      fokussieren(felder.weiter.disabled ? leiste : felder.weiter);
+    }
+
+    function fokussieren(knoten) {
+      try { if (knoten && knoten.focus) knoten.focus(); } catch (e) { /* ohne Fokus */ }
     }
 
     // Laeuft noch eine Uhr, fragt Beenden nach (T-0072): der Knopf sitzt
@@ -686,6 +748,10 @@
       document.removeEventListener("keydown", tastatur);
       document.body.classList.remove("kochmodus");
       if (leiste) { leiste.remove(); leiste = null; }
+      // Erst nach dem Entfernen der Klasse: ein verborgener Knopf nimmt
+      // keinen Fokus an. Ohne das landete er auf body.
+      if (rueckFokus && rueckFokus !== document.body) fokussieren(rueckFokus);
+      rueckFokus = null;
       // Alle Markierungen im Grid zuruecksetzen.
       Array.prototype.forEach.call(
         ziel.querySelectorAll(".koch-neu, .koch-im-topf, .koch-aktiv, .koch-erledigt"),

@@ -12,20 +12,6 @@ Quelle von T-0071 bis T-0087: Review Oktober 2026, Bericht in
 nachgestellt. "ohne Gate" heisst Einzelstimme — vor dem Umsetzen selbst
 nachstellen.
 
-- **T-0076** **Kochmodus: Fokus, Tastatur, Wachhalter, Ton.** Beim Start
-  bleibt der Fokus auf dem unsichtbaren Startknopf, beim Beenden faellt er
-  auf `body`; die Leiste liegt 23 Tab-Stopps entfernt. Pfeiltasten ohne
-  Modifier-Pruefung (Alt+Links wird gekapert). Der Wake Lock wird nach
-  `visibilitychange` nicht neu angefordert und leckt, wenn Beenden vor dem
-  Promise kommt; der Alarm ruft kein `resume()` am AudioContext. Befunde
-  ui-gross-1, zustand-5, a11y-css-7 (bestaetigt, mittel), zustand-2
-  (bestaetigt, mittel — nur per Attrappe belegt), zustand-3, zustand-4,
-  zustand-6, mutation-26.
-  Akzeptanz: Fokus geht beim Start in die Leiste und beim Beenden zurueck
-  auf den Startknopf (echter Tastendruck, gemessen); Wake Lock nach
-  Sichtbarkeitswechsel wieder angefordert (Attrappe; endgueltig nur auf
-  Hardware pruefbar).
-
 - **T-0077** **Kaputte Daten legen keine Seite lahm.** Der Schema-Waechter
   prueft weder Typen noch unbekannte Felder noch alle Pflichtfelder:
   `tags` als String, `vorstufen` als String, der Tippfehler `skaliern` und
@@ -124,7 +110,10 @@ nachstellen.
 
 - **T-0086** **Auslieferung, Offline, Eingabewege (nur gelesen, nicht per
   Agent geprueft).** (a) Skripte und CSS ohne Versionskennung: nach einem
-  Deploy auf Pages kann ein Browser neue und alte Dateien mischen. (b)
+  Deploy auf Pages kann ein Browser neue und alte Dateien mischen
+  (2026-11-04 in der Vorschau gemessen: nach Aenderungen liefen
+  kochmodus.js und grid.js alt, einkauf.js neu — erst `fetch` mit
+  `cache: "reload"` je Datei half). (b)
   Netz weg beim Neuladen in der Kueche: ueber http fuehrt ein reiner
   Netzwerkfehler zur Fehlerseite, obwohl die Manifest-Fassung vorliegt
   (app.js:84-94; der Fallback ist seit T-0047 bewusst auf `file:`
@@ -144,6 +133,23 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0076** (2026-11-04) **Kochmodus: Fokus, Tastatur, Wachhalter,
+  Ton.** Start legt den Fokus auf "Weiter" (bei gesperrtem Weiter auf
+  die Leiste, jetzt Region "Kochmodus"), Beenden gibt ihn an den
+  vorherigen Knopf zurueck — im Browser per echtem Enter/Escape
+  gemessen (Weiter in der Leiste, danach "Kochmodus starten"). Pfeile mit
+  Umschalt/Alt/Strg/Befehl und gehaltene Tasten blaettern nicht mehr
+  (Umschalt+Pfeil im Browser gemessen). Wake Lock: nach
+  `visibilitychange` neu angefordert, eine nach Beenden eintreffende
+  Sperre sofort freigegeben, `release` leert den Stand (Attrappe;
+  endgueltig nur auf Hardware pruefbar). Alarm ruft `resume()` auf einem
+  unterbrochenen Tonkontext. DOM-Attrappe kennt `focus`/`activeElement`.
+  344 -> 355. Elf Negativproben je an eigener Pruefung rot; zwei Waechter
+  blieben gruen (doppelte `released`-Abfrage, nie greifende
+  Sichtbarkeitspruefung beim Anfordern) und sind entfernt. Offen
+  (Befund ui-gross-1/a11y-css-7, Rest): die Tastenkuerzel stehen nur im
+  README, nicht in der Oberflaeche.
 
 - **T-0079** (2026-11-04) **Zeilenreihenfolge aus dem Stufenbaum.**
   grid.js ordnet die Zeilen nach der Erstverwendung in Nachordnung des
