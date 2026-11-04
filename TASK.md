@@ -42,34 +42,22 @@ nachstellen.
   verstaendlicher Meldung rot wird; die Uebersicht zeigt die heilen Karten
   und meldet die kaputte.
 
-- **T-0078** **Autorenweg: Seitenstrang, Vorheizen, Temperatur.**
-  Probe-Konvertierung "Kaesespaetzle mit Roestzwiebeln": nach der
-  Anleitung nicht darstellbar, weil der Planer den kurzen Strang in die
-  Ruhezeit legt und Fallstrick 10 dann mit der Zeilenblock-Regel
-  kollidiert; gruen nur mit einem undokumentierten Vorab-Schritt fuer Kaese
-  und Butter. "Ofen vorheizen" als eigener Strang faellt aus Plan, Achse
-  und Kochmodus (grid.js:96); die Meldung nennt keinen Ausweg, die
-  Anleitung schweigt. `temperatur_c` fehlt in der Anleitung. schema.md:87
-  nennt die Array-Reihenfolge "bedeutungslos", sie entscheidet aber ueber
-  die Darstellbarkeit. Die Meldung "kann der Renderer noch nicht (T-0008)"
-  widerspricht T-0008. Befunde daten-1, daten-3, planer-8 (bestaetigt,
-  mittel), planer-5, daten-13, daten-8.
-  Haengt an T-0079: faellt die Entscheidung dort fuer "berechnen",
-  entfaellt der groesste Teil.
-
-- **T-0079** **Zeilenreihenfolge aus der Stufenstruktur berechnen
-  (T-0008 am 2026-10-02 neu entschieden).** T-0008 hat "bleibt Konvention" entschieden
-  und angekuendigt, mit einem echten Anwendungsfall neu zu entscheiden;
-  daten-1 (Kaesespaetzle) ist dieser Fall. Gemessen: 25-30 % der
-  Zufallsrezepte ohne Verschraenkung werden heute allein wegen der
-  Array-Reihenfolge als "nicht zusammenhaengend" gemeldet; ordnet man die
-  Zeilen in Nachordnung des Stufenbaums, sind alle darstellbar (planer-6,
-  bestaetigt, mittel). Eckpfeiler 3 ("Layout wird berechnet, nie von Hand
-  kodiert") spricht dafuer. **Entschieden: berechnen** (verworfen: Konvention
-  behalten und nur die Anleitung ergaenzen).
-  Akzeptanz: alle verschraenkungsfreien Zufallsrezepte ohne
-  Zeilenblock-Meldung; die fuenf Rezepte des Bestands unveraendert
-  dargestellt; danach T-0078 neu zuschneiden.
+- **T-0078** **Autorenweg: Vorheizen und Plan-Ausgabe.** (Neu
+  zugeschnitten 2026-11-04 nach T-0079: der Seitenstrang-Fall daten-1,
+  schema.md:87 und die T-0008-Meldung sind dort erledigt, `temperatur_c`
+  steht in der Prompt-Vorlage.) Rest: (a) "Ofen vorheizen" als eigener
+  Strang (zutatenlos, ohne Vorstufe) faellt aus Plan, Achse, Kennzahlen
+  und Kochmodus (grid.js, "hat weder neue Zutaten noch eine gueltige
+  Vorstufe"); gemessen Ofen 20 + Teig 5 + Backen 30 ergibt 35 statt 50
+  Min. Entscheidung offen: Modell traegt zutatenlose Wurzelstufen (Spalte
+  ueber den Block der Nachfolger) ODER die Anleitung schreibt einen
+  Ausweg fest; die Meldung muss den Ausweg nennen. (b) Werkzeug:
+  `pruefe-grid.js` ohne Einzeldatei-Modus und ohne Plan-Ausdruck; die
+  Meldung "beginnt vor ..., steht im JSON dahinter" nennt keine Planzeit.
+  Befunde planer-8 (bestaetigt, niedrig), daten-3 (bestaetigt, mittel),
+  daten-8.
+  Akzeptanz: ein Backrezept mit Vorheizen nach Anleitung ist gruen und
+  zeigt die Ofenzeit in Kopf, Achse und Kochmodus.
 
 - **T-0080** **Pruefsuite deckt die Oberflaeche ab.** Mutationstest: 279
   Mutanten, 115 gefangen (bereinigt um aequivalente 47 %). Die
@@ -156,6 +144,24 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0079** (2026-11-04) **Zeilenreihenfolge aus dem Stufenbaum.**
+  grid.js ordnet die Zeilen nach der Erstverwendung in Nachordnung des
+  Stufenbaums um (`zeilenNachStufenbaum`): erst die Vorstufen, dann die
+  eigenen Zutaten, Geschwister nach fruehester Erstverwendung. Gemeldet
+  wird nur noch echte Verschraenkung (eine Stufe in zwei spaeteren
+  weiterverwendet), die Meldung sagt das jetzt statt "kann der Renderer
+  noch nicht (T-0008)". 400 Zufallsrezepte ohne Verschraenkung alle
+  darstellbar (204 davon fielen nach Erstverwendung allein durch); die
+  fuenf Rezepte des Bestands behalten ihre Zeilenreihenfolge (je eine
+  Pruefung). Kaesespaetzle-Nachbau aus daten-1 (Zwiebeln an der
+  Planposition, Kaese im Schwenk-Schritt): vorher "2 fremde Zeilen",
+  jetzt ohne Meldung. schema.md und konvertierung.md (Fallstrick 10,
+  Vorlage 10) nachgezogen; der alte Test "nicht-linear" hielt genau den
+  behobenen Fall fest und prueft jetzt echte Verschraenkung. 335 -> 344.
+  Negativproben: ohne Umordnung, Geschwister falsch sortiert, Vorordnung
+  statt Nachordnung — je an der eigenen Pruefung rot; ein Rueckfallnetz
+  blieb dabei gruen, war toter Code und ist entfernt.
 
 - **T-0075** (2026-11-04) **Einkaufsliste: gemerkte Portionen, Haken je
   Liste, URL streng.** Neue reine Funktion `auswahlAufloesen` in

@@ -143,13 +143,14 @@ drei Rezepten waren in beide Richtungen abgerutscht.)
 **10. Die Schritt-Reihenfolge im JSON folgt dem Plan, nicht der Quelle.**
 `pruefe-grid.js` meldet es, wenn eine Stufe im Array hinter einer steht,
 die der Planer erst später beginnt. Bei zwei beaufsichtigten Strängen
-nimmt der Planer den mit dem längeren Restpfad zuerst — und der zweite
-Strang darf im Array **nicht zwischen** die Stufen des ersten, sonst
-zerreißt dessen Zeilenblock. Also den kürzeren Strang komplett dahinter
-schreiben, auch wenn die Quelle ihn zuerst nennt. Beim Omelett heißt
-das: Pilze schneiden, braten, würzen — und erst dann „Eier verquirlen",
-obwohl einfachkochen.de mit den Eiern anfängt. Kochen kann man trotzdem
-in beliebiger Reihenfolge; das Grid zeigt den Weg für eine Person.
+nimmt der Planer den mit dem längeren Restpfad zuerst; die Stufen
+stehen im Array in der Reihenfolge, in der der Plan sie beginnt. Beim
+Omelett heißt das: Pilze schneiden, braten, würzen — und erst dann
+„Eier verquirlen", obwohl einfachkochen.de mit den Eiern anfängt.
+Kochen kann man trotzdem in beliebiger Reihenfolge; das Grid zeigt den
+Weg für eine Person. Die Zeilen ordnet der Renderer selbst nach dem
+Stufenbaum (T-0079): wie die Stränge im Array ineinandergreifen, spielt
+für die Darstellbarkeit keine Rolle.
 
 **11. `dauer_s: null` heißt „kostet keine Zeit", nicht „weiß ich nicht".**
 Ein Schritt ohne Dauer geht mit **null** Minuten in den Plan ein — und
@@ -222,7 +223,9 @@ Regeln, die dabei zaehlen:
 
 5. dauer_s in Sekunden je Schritt, nie kumulativ, null wenn die Stufe
    keine Zeit hat. Setze unbeaufsichtigt: true bei allem, was von allein
-   laeuft (koecheln, gehen lassen, ruhen, marinieren).
+   laeuft (koecheln, gehen lassen, ruhen, marinieren). Eine Ofen-,
+   Fett- oder Zieltemperatur gehoert als temperatur_c (Zahl, Grad
+   Celsius) an den Schritt; die App zeigt sie dort an.
 
 6. Fuehre einen zusammengehoerigen Strang in EINEM Schritt ein, statt
    seine Zutaten ueber mehrere zu verteilen. Sonst verschraenken sich die
@@ -255,8 +258,8 @@ Regeln, die dabei zaehlen:
     nicht der Quelle: pruefe-grid.js meldet Stufen, die im Array vor
     einer stehen, die der Planer frueher beginnt. Bei zwei
     beaufsichtigten Straengen kommt der mit dem laengeren Restpfad
-    zuerst, und der zweite darf im Array nicht zwischen die Stufen des
-    ersten (sonst zerreisst dessen Zeilenblock) — also komplett dahinter.
+    zuerst. Die Zeilen ordnet der Renderer selbst; wie die Straenge im
+    Array ineinandergreifen, ist dafuer egal.
 
 Danach fuehre bitte aus:
   node tools/build-manifest.js

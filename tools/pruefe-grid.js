@@ -757,8 +757,85 @@ var parallel = {
   ]
 };
 var mp = G.gridModellBauen(parallel);
-pruefe("nicht-linear: genau 1 Zusammenhangs-Problem",
-  mp.probleme.filter(function (p) { return p.indexOf("zusammenhaengenden") > -1; }).length, 1);
+// Seit T-0079 ist das darstellbar: der Strang b liegt nur im Array
+// zwischen a und c, nicht im Stufenbaum. Die Zeilen werden umgeordnet.
+function zusammenhangsProbleme(modell) {
+  return modell.probleme.filter(function (p) { return p.indexOf("zusammenhaengenden") > -1; }).length;
+}
+pruefe("T-0079: Array-Verschraenkung allein ist darstellbar", zusammenhangsProbleme(mp), 0);
+pruefe("T-0079: die Zeilen folgen dem Stufenbaum (a, c, dann b)",
+  mp.zeilen.map(function (z) { return z.zutat.id; }), ["z-1", "z-3", "z-2"]);
+// Echte Verschraenkung bleibt gemeldet: a wird in b UND c weiterverwendet.
+pruefe("nicht-linear: echte Verschraenkung gibt genau 1 Zusammenhangs-Problem",
+  zusammenhangsProbleme(G.gridModellBauen({
+    zutaten: parallel.zutaten,
+    schritte: [
+      {id:"a",titel:"a",anweisung:"",dauer_s:60,zutaten:["z-1"],vorstufen:[]},
+      {id:"b",titel:"b",anweisung:"",dauer_s:60,zutaten:["z-2"],vorstufen:["a"]},
+      {id:"c",titel:"c",anweisung:"",dauer_s:60,zutaten:["z-3"],vorstufen:["a"]}
+    ]
+  })), 1);
+
+// Zufallsrezepte ohne Verschraenkung (T-0079, Akzeptanz; Review planer-6):
+// Stufenbaum (jede Stufe hoechstens einmal Vorstufe), im Array in einer
+// zufaelligen, aber gueltigen Reihenfolge. Vorher fiel ein Viertel davon
+// allein wegen der Array-Reihenfolge durch.
+(function () {
+  var saat = 4711;
+  function zufall(n) { saat = (saat * 1103515245 + 12345) % 2147483648; return (saat >>> 16) % n; }
+  var durch = 0, versuche = 400, nichtLinearVorher = 0;
+  for (var v = 0; v < versuche; v++) {
+    var n = 2 + zufall(7);
+    // Eltern: Stufe k haengt an einer spaeteren Stufe (oder ist Wurzel);
+    // jede Stufe hat hoechstens einen Elternteil -> Wald, keine Verschraenkung.
+    var eltern = [];
+    for (var k = 0; k < n; k++) eltern[k] = (k < n - 1 && zufall(4) > 0) ? k + 1 + zufall(n - k - 1) : -1;
+    // Gueltige Array-Reihenfolge: Kinder vor Eltern, sonst zufaellig.
+    var offen = [], reihe = [], fertig = {};
+    function bereit(x) {
+      for (var c = 0; c < n; c++) if (eltern[c] === x && !fertig[c]) return false;
+      return true;
+    }
+    for (k = 0; k < n; k++) offen.push(k);
+    while (offen.length) {
+      var kand = offen.filter(bereit);
+      var pick = kand[zufall(kand.length)];
+      reihe.push(pick); fertig[pick] = true;
+      offen.splice(offen.indexOf(pick), 1);
+    }
+    var zutaten = [], schritte = reihe.map(function (k) {
+      var eigene = [];
+      for (var z = 0; z < 1 + zufall(2); z++) {
+        var id = "z" + k + "-" + z;
+        zutaten.push({ id: id, name: id, menge: 1, einheit: "g" });
+        eigene.push(id);
+      }
+      var kinder = [];
+      for (var c = 0; c < n; c++) if (eltern[c] === k) kinder.push("s" + c);
+      return { id: "s" + k, titel: "s" + k, anweisung: "", dauer_s: 60, zutaten: eigene, vorstufen: kinder };
+    });
+    var modell = G.gridModellBauen({ zutaten: zutaten, schritte: schritte });
+    if (zusammenhangsProbleme(modell) === 0 && modell.probleme.length === 0) durch++;
+    // Gegenprobe am selben Rezept: Erstverwendung allein (ohne Umordnung)
+    // haette hier eine Luecke? Zaehlt nur, damit die Stichprobe den Fall
+    // wirklich enthaelt.
+    var erst = {}, zeile = 0;
+    schritte.forEach(function (st) { st.zutaten.forEach(function (z) { erst[z] = zeile++; }); });
+    var bloecke = {};
+    var luecke = schritte.some(function (st) {
+      var b = st.zutaten.map(function (z) { return erst[z]; });
+      st.vorstufen.forEach(function (vid) { b = b.concat(bloecke[vid]); });
+      bloecke[st.id] = b;
+      return Math.max.apply(null, b) - Math.min.apply(null, b) + 1 !== b.length;
+    });
+    if (luecke) nichtLinearVorher++;
+  }
+  pruefe("T-0079: alle " + versuche + " Zufallsrezepte ohne Verschraenkung sind darstellbar",
+    durch, versuche);
+  pruefe("T-0079: die Stichprobe enthaelt Faelle, die nach Erstverwendung durchfielen",
+    nichtLinearVorher > versuche / 10, true);
+  console.log("      (nach Erstverwendung allein: " + nichtLinearVorher + " von " + versuche + " mit Luecke)");
+})();
 
 // --- 4b. Vorstufen-Normalisierung, eine Quelle (T-0049) ---------------
 // Die Regel "fehlendes `vorstufen` = unmittelbarer Vorgaenger" stand in
@@ -818,6 +895,20 @@ pruefe("nicht-linear: genau 1 Zusammenhangs-Problem",
 // T-0011).
 var rezeptOrdner = path.join(wurzel, "rezepte");
 var dateien = fs.readdirSync(rezeptOrdner).filter(function (d) { return d.endsWith(".json"); }).sort();
+
+// T-0079: der Bestand war schon zusammenhaengend; die Umordnung nach dem
+// Stufenbaum darf an ihm nichts aendern (Akzeptanz "unveraendert
+// dargestellt").
+dateien.forEach(function (d) {
+  var r = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, d), "utf8"));
+  var erst = [];
+  r.schritte.forEach(function (st) {
+    (st.zutaten || []).forEach(function (z) { if (erst.indexOf(z) === -1) erst.push(z); });
+  });
+  r.zutaten.forEach(function (z) { if (erst.indexOf(z.id) === -1) erst.push(z.id); });
+  pruefe("T-0079: " + d + " behaelt seine Zeilenreihenfolge",
+    G.gridModellBauen(r).zeilen.map(function (z) { return z.zutat.id; }), erst);
+});
 pruefe("mindestens zwei Rezepte vorhanden", dateien.length >= 2, true);
 
 // Die Vorlage unter tools/testdaten/ haengt mit dran (T-0046). Sie ist

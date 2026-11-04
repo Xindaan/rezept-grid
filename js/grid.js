@@ -45,6 +45,27 @@
       });
     });
 
+    // --- 1b. Zeilenreihenfolge aus dem Stufenbaum (T-0079) -----------
+    // Die Erstverwendung allein haengt an der Array-Reihenfolge: stehen
+    // zwei unabhaengige Straenge im Array verschraenkt (A1, B1, A2), liegt
+    // die Zeile von B1 mitten im Block von A2, und das Rezept galt als
+    // "nicht zusammenhaengend", obwohl es darstellbar ist. Gemessen: 25 bis
+    // 30 % zufaelliger Rezepte ohne Verschraenkung (Review planer-6).
+    //
+    // Deshalb wird umgeordnet, in Nachordnung des Stufenbaums: erst die
+    // Zeilen der Vorstufen, dann die eigenen. So liegt jeder Teilbaum
+    // geschlossen beieinander. Geschwister kommen in der Reihenfolge ihrer
+    // fruehesten Erstverwendung — wo die Erstverwendung schon
+    // zusammenhaengend war, aendert sich dadurch nichts (die fuenf Rezepte
+    // des Bestands bleiben, wie sie waren).
+    //
+    // Was so nicht aufgeht, ist echte Verschraenkung: eine Stufe, die in
+    // ZWEI spaeteren weiterverwendet wird. Sie steht nur einmal da, und
+    // Schritt 2 meldet die Luecke wie bisher.
+    zeilen = zeilenNachStufenbaum(rezept.schritte, zeilen, zeileVonZutat,
+      global.RezeptZeitmass.vorstufenIds(rezept.schritte));
+    zeilen.forEach(function (zeile, idx) { zeileVonZutat.set(zeile.zutat.id, idx); });
+
     // Nicht referenzierte Zutaten haengen unten an, damit sie nicht
     // stillschweigend verschwinden.
     rezept.zutaten.forEach(function (zutat) {
@@ -108,7 +129,7 @@
       // nicht zu diesem Strang gehoeren, ist das Rezept nicht linear.
       var luecken = (bis - von + 1) - meine.size;
       if (luecken > 0) {
-        probleme.push('Schritt "' + schritt.id + '" umfasst keinen zusammenhaengenden Zeilenblock (' + luecken + ' fremde Zeile(n) dazwischen). Nicht-lineare Rezepte kann der Renderer noch nicht (T-0008).');
+        probleme.push('Schritt "' + schritt.id + '" umfasst keinen zusammenhaengenden Zeilenblock (' + luecken + ' fremde Zeile(n) dazwischen). Das passiert, wenn eine Stufe in zwei spaeteren Stufen weiterverwendet wird; jede Stufe darf nur in einer weiteren aufgehen (docs/schema.md).');
       }
 
       spalten.push({
@@ -188,6 +209,53 @@
       spaltenAnzahl: belegung.length,
       probleme: probleme
     };
+  }
+
+  // Ordnet `zeilen` (Erstverwendung) in Nachordnung des Stufenbaums um
+  // (T-0079). Vorstufen zaehlen nur, wenn sie bekannt sind und im Array
+  // davor stehen — alles andere meldet Schritt 2.
+  function zeilenNachStufenbaum(schritte, zeilen, zeileVonZutat, vorstufenJeSchritt) {
+    var indexVonId = new Map();
+    schritte.forEach(function (s, i) { if (!indexVonId.has(s.id)) indexVonId.set(s.id, i); });
+
+    // Eigene Zeilen je Stufe, in Erstverwendungs-Reihenfolge.
+    var eigene = schritte.map(function () { return []; });
+    zeilen.forEach(function (zeile, r) {
+      var i = indexVonId.get(zeile.schrittId);
+      if (i !== undefined) eigene[i].push(r);
+    });
+
+    var kinder = vorstufenJeSchritt.map(function (ids, i) {
+      return ids.map(function (vid) { return indexVonId.get(vid); })
+        .filter(function (j) { return j !== undefined && j < i; });
+    });
+
+    // Rang = frueheste Erstverwendung im Teilbaum; ohne Zeilen ganz hinten.
+    var rang = [];
+    schritte.forEach(function (s, i) {
+      var r = eigene[i].length ? eigene[i][0] : Infinity;
+      kinder[i].forEach(function (j) { r = Math.min(r, rang[j]); });
+      rang[i] = r;
+    });
+    function nachRang(a, b) { return (rang[a] - rang[b]) || (a - b); }
+
+    var verwendet = new Set();
+    schritte.forEach(function (s, i) { kinder[i].forEach(function (j) { verwendet.add(j); }); });
+
+    var besucht = new Set(), reihe = [];
+    function besuchen(i) {
+      if (besucht.has(i)) return;
+      besucht.add(i);
+      kinder[i].slice().sort(nachRang).forEach(besuchen);
+      eigene[i].forEach(function (r) { reihe.push(zeilen[r]); });
+    }
+    schritte.map(function (s, i) { return i; })
+      .filter(function (i) { return !verwendet.has(i); })
+      .sort(nachRang)
+      .forEach(besuchen);
+    // Jede Stufe ist Wurzel oder Vorstufe einer spaeteren (j < i, also
+    // ohne Kreis) — von den Wurzeln aus wird damit jede erreicht.
+    return reihe;
   }
 
   // --- Formatierung ---------------------------------------------------

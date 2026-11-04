@@ -84,8 +84,13 @@ Wer eine neue Einheit einfuehrt, muss sie in `BRUCH_EINHEITEN`
 (`js/portionen.js`) eintragen, wenn sie gezaehlt statt gewogen wird —
 sonst bekommt sie Nachkommastellen.
 
-**Die Reihenfolge im Array ist bedeutungslos** fuer die Anzeige — die
-Zeilenreihenfolge ergibt sich aus der Erstverwendung. Fuer die Lesbarkeit
+**Die Reihenfolge im `zutaten`-Array ist bedeutungslos** fuer die
+Anzeige. Die Zeilenreihenfolge berechnet der Renderer aus dem
+Stufenbaum (T-0079): erst die Zeilen der Vorstufen, dann die eigenen
+Zutaten der Stufe in der Reihenfolge ihres `zutaten`-Felds. Geschwister-
+Straenge stehen in der Reihenfolge ihrer ersten Verwendung im
+`schritte`-Array. Damit liegt jeder Strang als geschlossener Block da,
+gleich wie die Straenge im Array verschraenkt sind. Fuer die Lesbarkeit
 der Datei trotzdem grob in Kochreihenfolge halten.
 
 ## `schritte[]`
@@ -188,8 +193,9 @@ nach hinten und das Rezept sieht laenger und stumpf-linear aus.
   `einheit: null` mit gesetzter `menge` ist die reine Stueckzahl
   ("4 Eier") und wird wie eine gezaehlte Einheit gerundet.
 - `menge_bis` nur mit `menge`, und `menge_bis > menge`.
-- Blockberechnung ergibt zusammenhaengende Bereiche (sonst ist das
-  Rezept nicht linear -> T-0008).
+- Blockberechnung ergibt zusammenhaengende Bereiche. Nach der
+  Umordnung (T-0079) scheitert das nur noch an echter Verschraenkung:
+  eine Stufe, die in ZWEI spaeteren Stufen weiterverwendet wird.
 
 ## Bewusst noch nicht im Schema
 
