@@ -680,6 +680,58 @@ pruefe("Einkauf: Auswahl in die URL schreiben",
   "spaetzle:8,maultaschen");
 pruefe("Einkauf: leere Auswahl ergibt leere Liste", EK.listeBauen([]), []);
 
+// --- Einkaufsliste streng und ehrlich (T-0075) ------------------------
+// Feste Mengen: innerhalb eines Rezepts Summe, ueber Rezepte Maximum
+// (mengen-1). Am Bestand: das Omelett hat zwei Zeilen "1 Prise Salz".
+(function () {
+  var om = ladeRezept("omelett-mit-pilzen");
+  pruefe("Einkauf/T-0075: zwei feste Zeilen im selben Rezept summieren",
+    posten(EK.listeBauen([{ rezept: om, portionen: om.portionen }]), "Salz", "Prise")[0].menge, 2);
+  pruefe("Einkauf/T-0075: ueber zwei Rezepte bleibt es beim groessten Bedarf",
+    posten(EK.listeBauen([
+      { rezept: om, portionen: om.portionen },
+      { rezept: { id: "x", titel: "X", portionen: 2, zutaten: [
+        { id: "s", name: "Salz", menge: 1, einheit: "Prise", skalieren: false }] }, portionen: 2 }
+    ]), "Salz", "Prise")[0].menge, 2);
+})();
+
+// URL streng (mengen-3, mengen-8): nur Ziffern, 1 bis 999, doppelte ids
+// zaehlen einmal (die erste gewinnt).
+pruefe("Einkauf/T-0075: Portionszahlen nur aus Ziffern, ohne Abschneiden",
+  EK.auswahlLesen("a:4.5,b:1e3,c:4abc,d:9999,e:8,f:08,g:4:2,a:6").map(function (x) {
+    return x.id + "=" + x.portionen;
+  }), ["a=null", "b=null", "c=null", "d=null", "e=8", "f=null", "g=null"]);
+
+(function () {
+  var bestand = [sp, mt];
+  var opt = globalThis.RezeptPortionen.portionsOptionen;
+  function loese(text, gemerkt) {
+    var e = EK.auswahlAufloesen(text, bestand, opt, gemerkt || null);
+    return {
+      auswahl: e.auswahl.map(function (a) { return a.rezept.id + ":" + a.portionen; }),
+      unbekannt: e.unbekannt
+    };
+  }
+  pruefe("Einkauf/T-0075: Namen aus dem Prototyp sind keine Rezepte",
+    loese("constructor,toString,__proto__,spaetzle"),
+    { auswahl: ["spaetzle:4"], unbekannt: ["constructor", "toString", "__proto__"] });
+  pruefe("Einkauf/T-0075: ein Tippfehler wird gemeldet statt verschluckt",
+    loese("maultaschn,spaetzle:8").unbekannt, ["maultaschn"]);
+  pruefe("Einkauf/T-0075: eine Zahl ohne Knopf faellt auf die Basis",
+    loese("spaetzle:5").auswahl, ["spaetzle:4"]);
+  pruefe("Einkauf/T-0075: ohne Zahl gilt die gemerkte der Rezeptseite",
+    loese("spaetzle,maultaschen", function (id) { return id === "spaetzle" ? 8 : null; }).auswahl,
+    ["spaetzle:8", "maultaschen:" + mt.portionen]);
+  pruefe("Einkauf/T-0075: die Zahl aus der URL schlaegt die gemerkte",
+    loese("spaetzle:2", function () { return 8; }).auswahl, ["spaetzle:2"]);
+  pruefe("Einkauf/T-0075: eine gemerkte Zahl ohne Knopf zaehlt nicht",
+    loese("spaetzle", function () { return 7; }).auswahl, ["spaetzle:4"]);
+})();
+
+pruefe("Einkauf/T-0075: der Haken-Schluessel haengt an der Rezeptmenge",
+  [EK.hakenSchluessel(["spaetzle", "maultaschen"]), EK.hakenSchluessel(["maultaschen", "spaetzle", "spaetzle"])],
+  ["einkauf:maultaschen,spaetzle", "einkauf:maultaschen,spaetzle"]);
+
 // --- 3. Fehlerfaelle werden gemeldet, nicht geworfen ------------------
 var kaputt = {
   zutaten: [{id:"z-a",name:"A",menge:1,einheit:"g"},{id:"z-b",name:"B",menge:1,einheit:"g"},{id:"z-x",name:"Unbenutzt",menge:1,einheit:"g"}],
@@ -2330,6 +2382,31 @@ pruefe("Manifest aktuell (sonst: node tools/build-manifest.js)", manifestMaengel
     einkauf().querySelectorAll(".einkauf-posten.abgehakt").map(function (li) {
       return li.querySelector(".posten-name").textContent;
     }), namenVorher);
+
+  // Haken gehoeren zur Liste, nicht zum Posten (T-0075, ui-mobil-11): eine
+  // andere Auswahl mit "Butter" und "Eier" beginnt ohne Haken; dieselbe
+  // Auswahl mit anderer Portionszahl behaelt sie (T-0044).
+  var eierRez = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, "eierkuchen.json"), "utf8"));
+  var andere = DOM.knotenBauen("div");
+  R.einkaufRendern([{ rezept: sp, portionen: 4 }, { rezept: eierRez, portionen: eierRez.portionen }], andere);
+  var gemeinsam = andere.querySelectorAll(".einkauf-posten").filter(function (li) {
+    return namenVorher.indexOf(li.querySelector(".posten-name").textContent) > -1;
+  }).length;
+  pruefe("Merker/DOM: die andere Liste teilt Posten mit der ersten (Testvoraussetzung)",
+    gemeinsam > 0, true);
+  pruefe("Merker/DOM: eine andere Auswahl beginnt ohne Haken",
+    andere.querySelectorAll(".einkauf-posten.abgehakt").length, 0);
+  var groesser = DOM.knotenBauen("div");
+  R.einkaufRendern([{ rezept: mt, portionen: 8 }, { rezept: sp, portionen: 8 }], groesser);
+  pruefe("Merker/DOM: dieselbe Auswahl mit anderen Portionen behaelt die Haken",
+    groesser.querySelectorAll(".einkauf-posten.abgehakt").length, namenVorher.length);
+
+  // Unbekannte ids aus dem Link stehen auf der Seite (T-0075, zustand-12).
+  var mitFehlt = DOM.knotenBauen("div");
+  R.einkaufRendern([{ rezept: sp, portionen: 4 }], mitFehlt, [], ["maultaschn"]);
+  pruefe("Merker/DOM: unbekannte Rezepte aus dem Link werden genannt",
+    mitFehlt.querySelectorAll(".probleme p").map(function (p) { return p.textContent; }),
+    ["Nicht auf der Liste: maultaschn."]);
 
   // Uebersicht: die Auswahl und die Leiste, die daran haengt.
   globalThis.localStorage = DOM.speicherBauen();

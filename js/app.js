@@ -121,20 +121,24 @@
     var einkauf = new URLSearchParams(global.location.search).get("einkauf");
     if (einkauf) {
       alleRezepteLaden().then(function (stand) {
-        var nachId = {};
-        stand.rezepte.forEach(function (r) { nachId[r.id] = r; });
-        var auswahl = global.RezeptEinkauf.auswahlLesen(einkauf)
-          .map(function (a) {
-            var r = nachId[a.id];
-            return r ? { rezept: r, portionen: a.portionen || r.portionen } : null;
-          })
-          .filter(Boolean);
+        // Regeln in einkauf.js (T-0075): Portionszahl aus der URL, sonst
+        // die gemerkte der Rezeptseite, sonst die Basis; unbekannte ids
+        // werden gemeldet statt verschluckt.
+        var M = global.RezeptMerker;
+        var aufgeloest = global.RezeptEinkauf.auswahlAufloesen(einkauf, stand.rezepte,
+          global.RezeptPortionen.portionsOptionen,
+          function (rid) {
+            var g = M ? M.lesen("rezept:" + rid) : null;
+            return g && typeof g.portionen === "number" ? g.portionen : null;
+          });
+        var auswahl = aufgeloest.auswahl;
         // Gemeldet wird nur, was auch auf der Liste steht — ein veraltetes
         // Rezept, das gar nicht gewaehlt wurde, geht niemanden an.
-        var gewaehlt = {};
+        var gewaehlt = Object.create(null);
         auswahl.forEach(function (a) { gewaehlt[a.rezept.id] = true; });
         global.RezeptRender.einkaufRendern(auswahl, ziel,
-          stand.ausManifest.filter(function (rid) { return gewaehlt[rid]; }));
+          stand.ausManifest.filter(function (rid) { return gewaehlt[rid]; }),
+          aufgeloest.unbekannt);
         document.title = "Einkaufsliste — rezept-grid";
       }).catch(function (fehler) { fehlerZeigen(ziel, fehler); });
       return;

@@ -756,7 +756,7 @@ body.kochmodus .zurueck-link { visibility: hidden; }
   margin-bottom: 1.6rem;
 }
 
-.einkauf-quelle { display: flex; align-items: center; gap: .6rem; }
+.einkauf-quelle { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 
 .einkauf-quelle-name {
   color: var(--tinte);

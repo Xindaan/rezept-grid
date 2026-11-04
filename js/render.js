@@ -856,13 +856,17 @@
   // das Telefon weg, und die Liste ueberlebt das Sperren des Schirms
   // nicht von selbst. Der Schluessel des Postens ist dabei dieselbe
   // Identitaet, die schon der Portionswechsel benutzt (T-0044).
+  //
+  // Unter welchem Schluessel, legt einkaufRendern an der Liste fest
+  // (`data-merker`, T-0075): je Rezeptauswahl einer. Ohne ihn merkt sich
+  // die Liste nichts — lieber kein Haken als einer aus fremder Liste.
   function einkaufSichern(liste) {
-    if (!M) return;
+    if (!M || !liste.dataset.merker) return;
     var haken = [];
     Array.prototype.forEach.call(liste.children, function (li) {
       if (li.classList.contains("abgehakt")) haken.push(li.dataset.schluessel);
     });
-    M.schreiben("einkauf", { abgehakt: haken });
+    M.schreiben(liste.dataset.merker, { abgehakt: haken });
   }
 
   function mengeSchreiben(eintrag, p) {
@@ -897,7 +901,7 @@
     // Nur fuer NEU gebaute Posten: wer schon dasteht, traegt seinen
     // Haken bereits, und der gilt vor dem, was gespeichert war.
     var gemerkt = {};
-    var stand = M ? M.lesen("einkauf") : null;
+    var stand = M && liste.dataset.merker ? M.lesen(liste.dataset.merker) : null;
     if (stand && stand.abgehakt) {
       stand.abgehakt.forEach(function (k) { gemerkt[k] = true; });
     }
@@ -941,8 +945,9 @@
   }
 
   // Einkaufsliste (T-0026). `auswahl` ist [{rezept, portionen}].
-  // `ausManifest` sind die ids, die nur aus dem Manifest kamen (T-0061).
-  function einkaufRendern(auswahl, ziel, ausManifest) {
+  // `ausManifest` sind die ids, die nur aus dem Manifest kamen (T-0061),
+  // `unbekannt` die aus der URL, zu denen es kein Rezept gibt (T-0075).
+  function einkaufRendern(auswahl, ziel, ausManifest, unbekannt) {
     var E = global.RezeptEinkauf;
     ziel.textContent = "";
 
@@ -959,6 +964,18 @@
     var veraltet = veraltetHinweisBauen(ausManifest);
     if (veraltet) ziel.appendChild(veraltet);
 
+    // Ein Tippfehler im geteilten Link macht den Einkauf sonst unbemerkt
+    // kleiner (T-0075).
+    if (unbekannt && unbekannt.length) {
+      var fehlt = el("section", "probleme");
+      fehlt.appendChild(el("h2", null, unbekannt.length === 1
+        ? "Ein Rezept aus dem Link gibt es nicht"
+        : unbekannt.length + " Rezepte aus dem Link gibt es nicht"));
+      fehlt.appendChild(el("p", null,
+        "Nicht auf der Liste: " + unbekannt.join(", ") + "."));
+      ziel.appendChild(fehlt);
+    }
+
     if (!auswahl.length) {
       var leer = el("section", "probleme");
       leer.appendChild(el("h2", null, "Kein Rezept gewählt"));
@@ -971,6 +988,7 @@
     // Steht vor der Portionswahl, weil deren Callback sie fortschreibt
     // statt die Seite neu zu zeichnen (T-0044).
     var liste = el("ul", "einkauf-liste");
+    liste.dataset.merker = E.hakenSchluessel(auswahl.map(function (a) { return a.rezept.id; }));
 
     // Je Rezept die Portionszahl einstellbar — die Liste soll das
     // abbilden, was tatsaechlich gekocht wird, nicht die Basisgroesse.

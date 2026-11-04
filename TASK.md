@@ -12,21 +12,6 @@ Quelle von T-0071 bis T-0087: Review Oktober 2026, Bericht in
 nachgestellt. "ohne Gate" heisst Einzelstimme — vor dem Umsetzen selbst
 nachstellen.
 
-- **T-0075** **Einkaufsliste: gemerkte Portionen, Haken je Liste, URL
-  streng.** (a) Die Liste startet immer bei der Basisportion, der Merker
-  der Rezeptseite wird nicht gelesen (app.js:129, render.js:1108). (b) Die
-  Haken liegen unter einem einzigen Schluessel und gelten 24 h fuer jede
-  andere Liste (render.js:853/888): "Eier" steht abgehakt, obwohl fuer
-  diese Liste nichts gekauft wurde. (c) `?einkauf=constructor` erzeugt eine
-  Phantomzeile (`nachId = {}`); `parseInt` nimmt "4.5" als 4 und "1e3" als
-  1, ohne Obergrenze; unbekannte IDs fallen still weg. (d) Bei 360 px
-  laeuft die Portionszeile 8 px ueber. (e) Feste Mengen desselben Postens
-  im SELBEN Rezept werden per Maximum statt Summe zusammengefasst
-  (einkauf.js:76). Befunde ui-mobil-10/-11 (bestaetigt, mittel),
-  ui-mobil-12, mengen-1/-2/-3/-4/-8/-11, zustand-10/-12/-13/-15.
-  Akzeptanz: je Teil ein Verhaltenstest mit Negativprobe; bei 360 px kein
-  waagerechter Ueberlauf (gemessen).
-
 - **T-0076** **Kochmodus: Fokus, Tastatur, Wachhalter, Ton.** Beim Start
   bleibt der Fokus auf dem unsichtbaren Startknopf, beim Beenden faellt er
   auf `body`; die Leiste liegt 23 Tab-Stopps entfernt. Pfeiltasten ohne
@@ -46,7 +31,9 @@ nachstellen.
   `tags` als String, `vorstufen` als String, der Tippfehler `skaliern` und
   `quelle.url` mit `javascript:` laufen gruen durch. Ein einziges kaputtes
   Rezept legt dann die ganze Uebersicht lahm (render.js:1053). Doppelte
-  Schritt-IDs werden nicht gemeldet. Ein Merker-Eintrag mit falschem Typ
+  Schritt-IDs werden nicht gemeldet; Ids wie `constructor` treffen in
+  den `{}`-Nachschlagetabellen (grid.js:132, zeitmass.js:250,
+  render.js:487) den Prototyp (Isomorphie aus T-0075). Ein Merker-Eintrag mit falschem Typ
   legt die Rezeptseite fuer bis zu 24 h lahm (render.js:1215). "Stueck"
   und "Stück" sind beide erlaubt; gleiche Namen ueber Rezepte prueft
   niemand. Befunde architektur-2 (bestaetigt, mittel), architektur-3,
@@ -169,6 +156,23 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0075** (2026-11-04) **Einkaufsliste: gemerkte Portionen, Haken je
+  Liste, URL streng.** Neue reine Funktion `auswahlAufloesen` in
+  einkauf.js, app.js verdrahtet nur noch. (a) Portionszahl: aus der URL,
+  sonst die gemerkte der Rezeptseite, sonst die Basis — jeweils nur, wenn
+  ein Knopf sie traegt. (b) Haken unter `einkauf:<sortierte ids>`: eine
+  andere Auswahl beginnt ohne Haken, ein Portionswechsel behaelt sie.
+  (c) Nachschlagen ohne Prototyp (`constructor` ist kein Rezept mehr);
+  Portionszahl nur `^[1-9][0-9]{0,2}$` ("4.5", "1e3", "08" -> Basis);
+  doppelte ids zaehlen einmal; unbekannte ids stehen als Hinweisbox auf
+  der Seite. (d) `.einkauf-quelle` bricht um: bei 360 px scrollWidth 360
+  (ohne den Fix gemessen 368). (e) Feste Mengen summieren innerhalb eines
+  Rezepts, ueber Rezepte bleibt das Maximum (Omelett: 2 Prisen Salz).
+  321 -> 335 gruen. Neun Negativproben einzeln in einer Kopie, je an der
+  eigenen Pruefung rot. Im Browser: Link mit gemerkten 8 Portionen,
+  `constructor` und Tippfehler gemessen. Offen: der 24-h-Verfall der
+  Haken gleitet weiter mit jedem Haken (zustand-10, Rest).
 
 - **T-0074** (2026-10-08) **Zeitmass-Aussagen stimmen.** (a) "Achse
   gekuerzt" vergleicht Zeit und Breite jetzt beide als Anteil an der
