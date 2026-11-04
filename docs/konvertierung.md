@@ -108,6 +108,14 @@ Drei Faustregeln:
   Stufe mit Handgriff UND Wartezeit wird geteilt (Pfannkuchen: „Kugeln
   formen“, dann „nochmals gehen lassen“). Wer die Hitze regeln muss,
   arbeitet (Maultaschen: „in Brühe ziehen“).
+- **Ofen vorheizen** ist eine eigene Stufe ohne Zutaten: `zutaten: []`,
+  `vorstufen: []`, `unbeaufsichtigt: true`, die Temperatur als
+  `temperatur_c`. Die Stufe, die den heißen Ofen braucht, nennt sie unter
+  `vorstufen` (`"vorstufen": ["s-ofen", "s-schichten"]`). Im Grid steht
+  der Ofen dann über dem Block dieser Stufe, und seine Zeit zählt in
+  Kopf, Zeitachse und Kochmodus. Wartet keine Stufe auf ihn, meldet das
+  Prüfskript ihn als nicht darstellbar. Vorlage:
+  `tools/testdaten/kartoffelgratin.json`.
 - `zeit_gesamt_s` ist das Ende dieses Plans, nicht die Summe der Dauern
   und auch nicht der reine kritische Pfad. `pruefe-grid.js` meldet es,
   wenn beides auseinanderfällt: **unter** dem Plan ist ein harter Fehler
@@ -193,6 +201,9 @@ Vor dem Commit kurz gegenlesen:
   das Skript seit T-0046 selbst; vorher stand die Regel nur hier.
 - Sind die Schritt-Titel Handlungen in ein bis vier Wörtern? Sie stehen
   als Überschrift in der Grid-Zelle und in der Kochleiste.
+- Den berechneten Plan einer einzelnen Datei zeigt
+  `node tools/plan.js rezepte/<id>.json`: Reihenfolge, Minuten, Spalte,
+  Zeilen und die Sollwerte für `zeit_aktiv_s` und `zeit_gesamt_s`.
 
 ## Prompt-Vorlage
 
@@ -229,7 +240,10 @@ Regeln, die dabei zaehlen:
    keine Zeit hat. Setze unbeaufsichtigt: true bei allem, was von allein
    laeuft (koecheln, gehen lassen, ruhen, marinieren). Eine Ofen-,
    Fett- oder Zieltemperatur gehoert als temperatur_c (Zahl, Grad
-   Celsius) an den Schritt; die App zeigt sie dort an.
+   Celsius) an den Schritt; die App zeigt sie dort an. Vorheizen ist ein
+   eigener Schritt ohne Zutaten (zutaten: [], vorstufen: [],
+   unbeaufsichtigt: true), und der Schritt, der den heissen Ofen
+   braucht, nennt ihn unter vorstufen.
 
 6. Fuehre einen zusammengehoerigen Strang in EINEM Schritt ein, statt
    seine Zutaten ueber mehrere zu verteilen. Sonst verschraenken sich die

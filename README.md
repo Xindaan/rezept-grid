@@ -130,6 +130,7 @@ einführen statt verteilt. Siehe T-0008 in `TASK.md`.
 ```bash
 node tools/pruefe-grid.js      # Layout, Skalierung, Kochmodus, alle Rezepte
 node tools/build-manifest.js   # rezepte/*.json -> rezepte/manifest.js
+node tools/plan.js rezepte/x.json  # berechneter Plan einer Datei
 ```
 
 `pruefe-grid.js` prüft seit T-0044 auch die DOM-Schicht — Einkaufsliste,

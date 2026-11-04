@@ -28,24 +28,6 @@ nachstellen.
   verstaendlicher Meldung rot wird; die Uebersicht zeigt die heilen Karten
   und meldet die kaputte.
 
-- **T-0078** **Autorenweg: Vorheizen und Plan-Ausgabe.** (Neu
-  zugeschnitten 2026-11-04 nach T-0079: der Seitenstrang-Fall daten-1,
-  schema.md:87 und die T-0008-Meldung sind dort erledigt, `temperatur_c`
-  steht in der Prompt-Vorlage.) Rest: (a) "Ofen vorheizen" als eigener
-  Strang (zutatenlos, ohne Vorstufe) faellt aus Plan, Achse, Kennzahlen
-  und Kochmodus (grid.js, "hat weder neue Zutaten noch eine gueltige
-  Vorstufe"); gemessen Ofen 20 + Teig 5 + Backen 30 ergibt 35 statt 50
-  Min. **Entschieden (2026-11-04): das Modell traegt zutatenlose
-  Wurzelstufen** (eigene Spalte ueber dem Block der Stufe, die auf sie
-  wartet; in Plan, Achse, Kennzahlen und Kochmodus). Verworfen: Ausweg
-  nur in der Anleitung (Ofenzeit fehlte in der Gesamtzeit). (b) Werkzeug:
-  `pruefe-grid.js` ohne Einzeldatei-Modus und ohne Plan-Ausdruck; die
-  Meldung "beginnt vor ..., steht im JSON dahinter" nennt keine Planzeit.
-  Befunde planer-8 (bestaetigt, niedrig), daten-3 (bestaetigt, mittel),
-  daten-8.
-  Akzeptanz: ein Backrezept mit Vorheizen nach Anleitung ist gruen und
-  zeigt die Ofenzeit in Kopf, Achse und Kochmodus.
-
 - **T-0080** **Pruefsuite deckt die Oberflaeche ab.** Mutationstest: 279
   Mutanten, 115 gefangen (bereinigt um aequivalente 47 %). Die
   Rechenkerne sind scharf; duenn sind Kochleiste (34 von 43 ueberleben),
@@ -126,6 +108,27 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0078** (2026-11-04) **Autorenweg: Vorheizen und Plan-Ausgabe.**
+  (a) Entschieden 2026-11-04: das Modell traegt zutatenlose
+  Wurzelstufen. grid.js haengt eine Stufe ohne Zutaten und ohne Vorstufe
+  an den Block der ersten spaeteren Stufe, die sie unter `vorstufen`
+  nennt; damit zaehlt sie in Plan, Achse, Kopf und Kochmodus. Wartet
+  keine Stufe auf sie, nennt die Meldung den Ausweg. Eine Stufe mit nur
+  unbekannten Zutaten bleibt gemeldet (kein stilles Einhaengen). Vorlage
+  `tools/testdaten/kartoffelgratin.json` (Ofen 20, Arbeit 15, backen 45):
+  vorher fiel der Ofen heraus, jetzt Kopf "15 Min / 50 Min / 1 Std 5
+  Min", Achse bis 65 Min, Kochmodus beginnt mit "Ofen vorheizen 20:00" —
+  im Browser gemessen. (b) `tools/plan.js <datei>` gibt den Plan einer
+  Datei aus (Reihenfolge, Minuten, Spalte, Zeilen, Sollwerte fuer
+  `zeit_aktiv_s`/`zeit_gesamt_s`, markiert falsch einsortierte Stufen);
+  die Reihenfolge-Meldungen im Pruefskript nennen die Planminuten.
+  schema.md, konvertierung.md (Fallstrick 7, Plausibilitaet, Vorlage 5)
+  und README nachgezogen. 355 -> 364. Fuenf Negativproben je an eigener
+  Pruefung rot; die Zutatenpruefung blieb zuerst gruen und hat eine
+  eigene Pruefung bekommen. Nicht gebaut: Einzeldatei-Modus fuer
+  `pruefe-grid.js` (plan.js deckt den Autorenbedarf), Unterdrueckung der
+  zweiten Zeitmeldung (daten-8, Rest).
 
 - **T-0084** (2026-11-04) **Kuechenurteile entschieden und umgesetzt.**
   Maintainer-Entscheidung per Kurzvorlage. (a) Maultaschen: "15 bis 20

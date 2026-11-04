@@ -350,7 +350,8 @@ function kochfolgePruefen(name, rezept) {
   m.spalten.forEach(function (s, i) {
     if (i > 0 && s.start < m.spalten[i - 1].start) {
       maengel.push(s.schritt.id + " beginnt vor " + m.spalten[i - 1].schritt.id +
-                   ", steht im JSON aber dahinter");
+                   ", steht im JSON aber dahinter (Plan: Minute " + s.start / 60 + " vor " +
+                   m.spalten[i - 1].start / 60 + "; tools/plan.js zeigt den ganzen Plan)");
     }
   });
   pruefe("Kochmodus-Reihenfolge " + name, maengel, []);
@@ -925,7 +926,7 @@ pruefe("mindestens zwei Rezepte vorhanden", dateien.length >= 2, true);
 // des Bestands als Regel festgeschrieben und haetten das naechste
 // Rezept dieser Art rot gemacht (T-0073).
 var testdatenOrdner = path.join(wurzel, "tools/testdaten");
-var testdaten = ["gurkensalat.json", "linsen-eintopf.json"];
+var testdaten = ["gurkensalat.json", "kartoffelgratin.json", "linsen-eintopf.json"];
 var zuPruefen = dateien.map(function (d) {
   return { ordner: rezeptOrdner, datei: d };
 }).concat(testdaten.map(function (d) {
@@ -1020,7 +1021,9 @@ zuPruefen.forEach(function (eintrag) {
   mm.spalten.forEach(function (a, i) {
     if (i > 0 && a.start < mm.spalten[i - 1].start) {
       maengel.push("Zeitplan: " + a.schritt.id + " beginnt vor " +
-                   mm.spalten[i - 1].schritt.id + ", steht im JSON aber dahinter");
+                   mm.spalten[i - 1].schritt.id + ", steht im JSON aber dahinter (Plan: Minute " +
+                   a.start / 60 + " vor " + mm.spalten[i - 1].start / 60 +
+                   "; tools/plan.js zeigt den ganzen Plan)");
     }
     if (a.schritt.unbeaufsichtigt) return;
     mm.spalten.forEach(function (b, j) {
@@ -1227,6 +1230,53 @@ pruefe("Manifest aktuell (sonst: node tools/build-manifest.js)", manifestMaengel
   pruefe("Einkauf/DOM: Abhaken schaltet um, aria-pressed folgt",
     [einer.classList.contains("abgehakt"), einer.getAttribute("aria-pressed")],
     [!warAn, String(!warAn)]);
+})();
+
+// --- Ofen vorheizen als eigener Strang (T-0078) -----------------------
+// Eine Stufe ohne Zutaten und ohne Vorstufe fiel bisher aus dem Modell
+// und damit aus Plan, Achse, Kopf und Kochmodus: das Gratin endete bei
+// 25 statt 65 Minuten. Jetzt traegt sie den Block der Stufe, die auf sie
+// wartet.
+(function () {
+  var r = JSON.parse(fs.readFileSync(path.join(wurzel, "tools/testdaten/kartoffelgratin.json"), "utf8"));
+  var m = G.gridModellBauen(r);
+  var ofen = m.spalten.filter(function (s) { return s.schritt.id === "s-ofen"; })[0];
+  pruefe("T-0078: das Gratin hat keine Meldung", m.probleme, []);
+  pruefe("T-0078: der Ofen steht im Modell, ueber dem Block von backen",
+    ofen ? [ofen.von, ofen.bis, ofen.start, ofen.ende] : null, [0, 5, 0, 1200]);
+  pruefe("T-0078: backen beginnt, wenn der Ofen heiss ist",
+    m.spalten.filter(function (s) { return s.schritt.id === "s-backen"; })[0].start, 1200);
+
+  var ziel = DOM.knotenBauen("div");
+  ziel.className = "rezept";
+  R.rezeptRendern(r, ziel);
+  pruefe("T-0078: der Kopf rechnet die Ofenzeit mit",
+    ziel.querySelectorAll(".kennzahl").map(function (k) {
+      return k.querySelector(".kennzahl-label").textContent + "=" +
+             k.querySelector(".kennzahl-wert").textContent;
+    }), ["Arbeit=15 Min", "ohne Zutun=50 Min", "gesamt=1 Std 5 Min"]);
+  pruefe("T-0078: die Achse endet bei 65 Minuten",
+    ziel.querySelector(".zeitachse-ende").textContent, "65 Min");
+  var km = K.kochmodusBauen(m, ziel, { vorbereiten: function () {}, abgelaufen: function () {} },
+    { an: function () {}, aus: function () {} });
+  pruefe("T-0078: der Kochmodus fuehrt den Ofen als erste Stufe",
+    km.stufen.map(function (st) { return st.schritt.id; }), ["s-ofen", "s-schneiden", "s-schichten", "s-backen"]);
+
+  // Wartet niemand auf die Stufe, bleibt sie draussen — mit Ausweg.
+  var ohneNachfolger = JSON.parse(JSON.stringify(r));
+  ohneNachfolger.schritte[3].vorstufen = ["s-schichten"];
+  var meldung = G.gridModellBauen(ohneNachfolger).probleme.join(" ");
+  pruefe("T-0078: ohne wartende Stufe nennt die Meldung den Ausweg",
+    meldung.indexOf('unter "vorstufen" eintragen') > -1, true);
+
+  // Nennt die Stufe nur eine unbekannte Zutat (Tippfehler), ist sie
+  // keine Ofenstufe, sondern kaputt — sie darf nicht still einhaengen.
+  var vertippt = JSON.parse(JSON.stringify(r));
+  vertippt.schritte[0].zutaten = ["z-gibts-nicht"];
+  pruefe("T-0078: eine Stufe mit nur unbekannter Zutat bleibt gemeldet",
+    G.gridModellBauen(vertippt).probleme.filter(function (p) {
+      return p.indexOf("weder neue Zutaten noch eine gueltige Vorstufe") > -1;
+    }).length, 1);
 })();
 
 // Der Kennzahlenstreifen, wie er wirklich im DOM landet (T-0049).

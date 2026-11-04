@@ -84,6 +84,7 @@
     // ID-Form gebraucht, nicht die gefilterte Indexform: unbekannte
     // Vorstufen sollen gemeldet werden, nicht verschwinden.
     var vorstufenJeSchritt = global.RezeptZeitmass.vorstufenIds(rezept.schritte);
+    var wurzelOhneZeilen = [];
 
     rezept.schritte.forEach(function (schritt, index) {
       var vorstufen = vorstufenJeSchritt[index];
@@ -115,6 +116,16 @@
       zeilenVonSchritt.set(schritt.id, meine);
 
       if (meine.size === 0) {
+        // Zutatenlose Wurzelstufe ("Ofen vorheizen", T-0078): ohne Zutaten
+        // und ohne Vorstufe hat sie keine eigenen Zeilen. Sie bekommt nach
+        // dieser Schleife den Block der Stufe, die auf sie wartet — dort
+        // gehoert sie hin, und so zaehlt sie in Plan, Achse, Kopf und
+        // Kochmodus. Eine Stufe mit unbekannter Vorstufe ist dagegen ein
+        // Fehler im Rezept und wird oben schon gemeldet.
+        if (!vorstufen.length && !(schritt.zutaten || []).length) {
+          wurzelOhneZeilen.push({ schritt: schritt, index: index });
+          return;
+        }
         probleme.push('Schritt "' + schritt.id + '" hat weder neue Zutaten noch eine gueltige Vorstufe und wird nicht dargestellt.');
         return;
       }
@@ -133,6 +144,7 @@
       }
 
       spalten.push({
+        index: index,
         schritt: schritt,
         vorstufen: vorstufen,
         von: von,
@@ -142,6 +154,40 @@
         neueZutaten: (schritt.zutaten || []).length
       });
     });
+
+    // --- 2b. Zutatenlose Wurzelstufen einhaengen (T-0078) ------------
+    // Sie uebernehmen den Block der ersten spaeteren Stufe, die sie als
+    // Vorstufe nennt. Wartet niemand auf sie, gibt es keinen Ort und
+    // keinen Zeitpunkt, an dem sie zaehlt — dann die Meldung mit Ausweg.
+    wurzelOhneZeilen.forEach(function (w) {
+      var nachfolger = null;
+      for (var j = w.index + 1; j < rezept.schritte.length && !nachfolger; j++) {
+        if (vorstufenJeSchritt[j].indexOf(w.schritt.id) > -1 &&
+            zeilenVonSchritt.get(rezept.schritte[j].id) &&
+            zeilenVonSchritt.get(rezept.schritte[j].id).size) {
+          nachfolger = rezept.schritte[j];
+        }
+      }
+      if (!nachfolger) {
+        probleme.push('Schritt "' + w.schritt.id + '" hat weder Zutaten noch eine Vorstufe, und keine spaetere Stufe wartet auf ihn — er wird nicht dargestellt. Ausweg: bei der Stufe, die ihn braucht, unter "vorstufen" eintragen (etwa "Ofen vorheizen" bei "backen").');
+        return;
+      }
+      var block = zeilenVonSchritt.get(nachfolger.id);
+      var von = Infinity, bis = -Infinity;
+      block.forEach(function (r) { if (r < von) von = r; if (r > bis) bis = r; });
+      spalten.push({
+        index: w.index,
+        schritt: w.schritt,
+        vorstufen: [],
+        von: von,
+        bis: bis,
+        hoehe: bis - von + 1,
+        eigeneZeilen: [],
+        neueZutaten: 0
+      });
+    });
+    // Die Spalten stehen in Array-Reihenfolge; der Plan liest sie so.
+    spalten.sort(function (a, b) { return a.index - b.index; });
 
     // --- 3. Zeitplan fuer eine Person ---------------------------------
     // Erst der Plan, dann die Spalten — nicht umgekehrt (T-0032). Vorher

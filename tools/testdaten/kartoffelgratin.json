@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "kartoffelgratin",
+  "titel": "Kartoffelgratin",
+  "untertitel": "Der Ofen heizt, während die Kartoffeln geschnitten werden",
+  "portionen": 4,
+  "zeit_aktiv_s": 900,
+  "zeit_gesamt_s": 3900,
+  "quelle": null,
+  "zutaten": [
+    { "id": "z-kartoffeln", "name": "Kartoffeln", "menge": 1000, "einheit": "g", "notiz": "festkochend" },
+    { "id": "z-knoblauch", "name": "Knoblauch", "menge": 1, "einheit": "Zehe", "notiz": null },
+    { "id": "z-sahne", "name": "Sahne", "menge": 200, "einheit": "ml", "notiz": null },
+    { "id": "z-milch", "name": "Milch", "menge": 200, "einheit": "ml", "notiz": null },
+    { "id": "z-salz", "name": "Salz", "menge": 1, "einheit": "TL", "notiz": null },
+    { "id": "z-kaese", "name": "Bergkäse", "menge": 100, "einheit": "g", "notiz": "gerieben" }
+  ],
+  "schritte": [
+    {
+      "id": "s-ofen",
+      "titel": "Ofen vorheizen",
+      "anweisung": "Ofen auf Ober- und Unterhitze vorheizen.",
+      "dauer_s": 1200,
+      "unbeaufsichtigt": true,
+      "temperatur_c": 180,
+      "zutaten": [],
+      "vorstufen": []
+    },
+    {
+      "id": "s-schneiden",
+      "titel": "schneiden",
+      "anweisung": "Kartoffeln schälen und in dünne Scheiben schneiden, Knoblauch fein hacken.",
+      "dauer_s": 600,
+      "zutaten": ["z-kartoffeln", "z-knoblauch"],
+      "vorstufen": []
+    },
+    {
+      "id": "s-schichten",
+      "titel": "schichten",
+      "anweisung": "Scheiben in eine Form schichten, Sahne und Milch salzen und darübergießen, mit Käse bestreuen.",
+      "dauer_s": 300,
+      "zutaten": ["z-sahne", "z-milch", "z-salz", "z-kaese"],
+      "vorstufen": ["s-schneiden"]
+    },
+    {
+      "id": "s-backen",
+      "titel": "backen",
+      "anweisung": "Goldbraun backen, bis die Kartoffeln weich sind.",
+      "dauer_s": 2700,
+      "unbeaufsichtigt": true,
+      "temperatur_c": 180,
+      "zutaten": [],
+      "vorstufen": ["s-ofen", "s-schichten"]
+    }
+  ]
+}

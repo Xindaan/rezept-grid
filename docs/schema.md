@@ -189,6 +189,9 @@ nach hinten und das Rezept sieht laenger und stumpf-linear aus.
 - Jede Zutat wird von genau einem Schritt referenziert — keine
   unbenutzte, keine doppelt referenzierte.
 - Jede `vorstufen`-ID existiert und steht **vor** dem Schritt im Array.
+- Ein Schritt ohne Zutaten und ohne Vorstufe ("Ofen vorheizen") ist
+  erlaubt, wenn ein spaeterer Schritt ihn unter `vorstufen` nennt; er
+  belegt dann dessen Zeilenblock (T-0078).
 - `menge: null` erzwingt `einheit: null`. Umgekehrt gilt das **nicht**:
   `einheit: null` mit gesetzter `menge` ist die reine Stueckzahl
   ("4 Eier") und wird wie eine gezaehlte Einheit gerundet.
