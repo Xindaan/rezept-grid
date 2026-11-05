@@ -4,7 +4,7 @@
     {
       "name": "rezept-grid",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8412"],
+      "runtimeArgs": ["-m", "http.server", "8412", "--bind", "127.0.0.1"],
       "port": 8412
     }
   ]
