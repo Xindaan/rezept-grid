@@ -28,16 +28,6 @@ nachstellen.
 
 ## Backlog
 
-- **T-0081** **Barrierefreiheit.** Vorziehbar, weil klein: der Quelllink
-  steht im Dunkelmodus in Browser-Blau auf Schwarz, 2,2:1 — das
-  Stylesheet hat keine Linkfarbe (a11y-css-3, bestaetigt, mittel). Dazu
-  Stufenliste ohne Ueberschriften, Portionsknoepfe ohne Gruppennamen,
-  Sprung zum Wortlaut ohne Fokus, Kontrast von Tags und abgehakten Mengen,
-  smooth-Scroll ohne reduced-motion, Schrift fest 15 px (folgt der
-  Browser-Schriftgroesse nicht), Tabelle ohne Spaltenkoepfe,
-  Einkaufsposten `role=button` statt checkbox, kein forced-colors-Zweig.
-  Befunde a11y-css-1 bis -21, ui-mobil-14/-19, mengen-16, ui-gross-6/-7.
-
 - **T-0082** **Lesbarkeit und Verstaendnis.** Keine Lesehilfe fuer die
   Notation; Jargon "Strang" und "Zusammenlauf (10 Zutaten)";
   Anweisungstext 14 px, Zeitangaben 11,8 px; Abhaken nicht erkennbar;
@@ -46,14 +36,6 @@ nachstellen.
   ein Tipp auf eine Stufe scrollt die gerade gekoppelten Zutaten aus dem
   Bild; Spaltenmass in px bricht bei Textvergroesserung. Befunde
   ui-mobil-4/-5/-6/-8/-9/-13/-16/-17/-18, ui-gross-2/-3/-5/-8.
-
-- **T-0083** **Mengenanzeige und Einkaufsliste im Detail.** Spannen
-  kollabieren ("11–11 g"), Kleinstmengen runden auf "0 g", kg/l ab 10 auf
-  ganze Einheiten, Einheiten ohne Plural ("8 Stiel"), Stueckware als Bruch
-  auf der Einkaufsliste ("7½ Eier"), g/kg und ml/l nicht zusammengefasst,
-  mengenlose Zeile neben dem Mengenposten, Wasser/Salz/Zucker als Rauschen
-  (kein Merkmal "Vorrat"). Befunde mengen-5/-9/-10/-12/-13/-14/-15,
-  daten-10/-11, architektur-5. Alles niedrig oder ohne Gate.
 
 - **T-0085** **Wartbarkeit und Doku-Stand.** `el()` dreimal byte-gleich;
   Zutatenzeile und Stufenmarken in Tabelle und Stufenliste getrennt
@@ -66,6 +48,20 @@ nachstellen.
   Skalierung auf 50-100 Rezepte: Manifest auf jeder Seite, keine Suche.
   Befunde architektur-1/-6/-8 bis -14, mutation-25, planer-10,
   a11y-css-22.
+
+- **T-0091** **Vorlage: Vorraete auf der Einkaufsliste.** Bei allen fuenf
+  Rezepten sind 13 von 34 Zeilen Salz, Zucker, Pfeffer, Wasser und
+  Kochfett.
+  Optionen: (a) neues Schemafeld `vorrat: true` an der Zutat, die Liste
+  sammelt diese Posten unten unter „Vorrat pruefen", ohne Mengen; (b) feste
+  Namensliste in `js/einkauf.js`; (c) so lassen.
+  Empfehlung: (a), Leitungswasser faellt dabei ganz weg. Preis: ein neues
+  Feld in fuenf Rezepten und im Waechter. (daten-11, architektur-5)
+
+- **T-0092** **Vorlage: Omelett-Hinweis mit fester Menge.** „1–2 EL
+  Schmand" waechst bei zwei Omeletts nicht mit (mengen-10). Optionen: (a)
+  „etwas Schmand" schreiben; (b) als Zutat mit Menge fuehren. Empfehlung:
+  (a), der Schmand ist nur ein Vorschlag. Rezeptinhalt, deshalb Vorlage.
 
 - **T-0089** **Echter Offline-Betrieb (Vorlage, wartet auf Entscheidung).**
   Frage: soll die App auch ohne Netz starten? T-0086 hilft nur, solange
@@ -90,6 +86,18 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0083** (2026-12-22) **Mengenanzeige und Einkaufsliste.** Anzeige:
+  Kleinstmengen fallen nicht auf 0, kg/l behalten ab 10 eine Stelle,
+  zusammengefallene Spannen stehen als eine Zahl, Einheiten in der
+  Mehrzahl ("8 Stiele"). Liste: g/kg, ml/l und "Stueck"/ohne Einheit sind
+  je ein Posten (ab 1000 in kg bzw. l), Gezaehltes wird nach der Summe
+  aufgerundet, eine mengenlose Zutat geht im Posten mit Menge auf; alle
+  fuenf Rezepte 37 -> 34 Zeilen. Loeffel und Gramm bleiben getrennt
+  (Regel 2). Regel gegen feste Mengen im Fliesstext in konvertierung.md.
+  Offen als Vorlagen: T-0091 (Vorraete), T-0092 (Omelett-Hinweis).
+  Nicht gebaut: Einzahl des Zutatennamens ("1 Eier") — dafuer braeuchte
+  jede Zutat ein zweites Namensfeld. 435 -> 444, 16 Negativproben je rot.
 
 - **T-0081** (2026-12-22) **Barrierefreiheit.** Links in Akzentfarbe statt
   Browser-Blau; `color-scheme` gesetzt; `--gedaempft` und `--gitter` so

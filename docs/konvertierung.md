@@ -189,6 +189,11 @@ als **zu kurze Gesamtzeit** — und die Prüfung meldet die Abweichung
 zwischen Deiner Angabe und dem Plan. Der Fallstrick bleibt derselbe, nur
 der Ort, an dem er sichtbar wird, ist ehrlicher geworden.
 
+**12. Keine festen Mengen in `hinweise` und `untertitel`.**
+Fließtext wächst nicht mit der Portionszahl. „1–2 EL Schmand" stimmt bei
+doppelter Menge nicht mehr — entweder als Zutat führen oder „etwas
+Schmand" schreiben (T-0083).
+
 ## Plausibilität prüfen
 
 Vor dem Commit kurz gegenlesen:
@@ -286,6 +291,9 @@ Regeln, die dabei zaehlen:
 11. Lies vorher die Zutatennamen in rezepte/*.json und uebernimm
     vorhandene woertlich (Eier, Zwiebel, Salz ...). Die Einkaufsliste
     fasst nur gleiche Namen mit gleicher Einheit zusammen.
+
+12. Keine festen Mengen in hinweise und untertitel: Fliesstext waechst
+    nicht mit der Portionszahl.
 
 Danach fuehre bitte aus:
   node tools/build-manifest.js

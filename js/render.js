@@ -1086,9 +1086,10 @@
     ziel.appendChild(liste);
 
     var hinweis = el("p", "einkauf-hinweis",
-      "Gleicher Name und gleiche Einheit werden addiert. Feste Mengen (fix) " +
-      "wachsen nicht mit der Portionszahl und werden nicht summiert — dort " +
-      "steht der größte Bedarf.");
+      "Gleicher Name und gleiche Einheit werden addiert, Eier, Dosen und " +
+      "andere Stücke auf ganze aufgerundet. Feste Mengen (fix) wachsen nicht " +
+      "mit der Portionszahl und werden nicht summiert — dort steht der " +
+      "größte Bedarf.");
     ziel.appendChild(hinweis);
   }
 

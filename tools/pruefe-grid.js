@@ -229,7 +229,19 @@ pruefe("g/ml rundet ueber die Grenze", P.dezimalRunden(9.96), 10);
 // (T-0058). Aus 0,75 l wurde "0,8 l" — fuenfzig Milliliter daneben.
 pruefe("kg/l bekommen zwei Nachkommastellen", P.dezimalRunden(0.75, "l"), 0.75);
 pruefe("kg/l: auch beim Gewicht", P.dezimalRunden(1.25, "kg"), 1.25);
-pruefe("kg/l: ab 10 bleibt es ganzzahlig wie ueberall", P.dezimalRunden(12.5, "l"), 13);
+pruefe("kg/l/T-0083: ab 10 eine Stelle, ab 100 keine",
+  [P.dezimalRunden(12.5, "l"), P.dezimalRunden(10.44, "kg"), P.dezimalRunden(120.4, "kg")], [12.5, 10.4, 120]);
+pruefe("Menge/T-0083: Kleinstmengen fallen nicht auf 0, eine echte Null schon",
+  [P.dezimalRunden(0.04, "g"), P.dezimalRunden(0.004, "kg"), P.dezimalRunden(0, "g")], [0.1, 0.01, 0]);
+pruefe("Menge/T-0083: zusammengefallene Spannen stehen als eine Zahl da",
+  [P.mengeFormatieren({ menge: 21, menge_bis: 22, einheit: "g" }, 0.5),
+   P.mengeFormatieren({ menge: 0.2, menge_bis: 0.25, einheit: "TL" }, 1),
+   P.mengeFormatieren({ menge: 21, menge_bis: 24, einheit: "g" }, 0.5)], ["11 g", "¼ TL", "11–12 g"]);
+pruefe("Menge/T-0083: Mehrzahl nach der angezeigten Zahl, bei Spannen nach der oberen",
+  [[8, "Stiel"], [1, "Stiel"], [0.5, "Stiel"], [1.05, "Prise"], [1.5, "Prise"], [3, "Blatt"], [2, "EL"], [2, "Bund"], [2, "Stueck"]]
+    .map(function (x) { return P.mengeFormatieren({ menge: x[0], einheit: x[1] }, 1); })
+    .concat(P.mengeFormatieren({ menge: 1, menge_bis: 2, einheit: "Zehe" }, 1)),
+  ["8 Stiele", "1 Stiel", "½ Stiel", "1 Prise", "1½ Prisen", "3 Blätter", "2 EL", "2 Bund", "2 Stück", "1–2 Zehen"]);
 pruefe("g/ml bleiben bei einer Nachkommastelle", P.dezimalRunden(0.75, "g"), 0.8);
 pruefe("ohne Einheit gilt weiter die g/ml-Regel", P.dezimalRunden(0.75), 0.8);
 pruefe("Einheiten-Groessenklasse",
@@ -264,14 +276,14 @@ function menge(id, portionen) {
 pruefe("2 Portionen: Gewicht halbiert", menge("z-zwiebeln", 2), "100 g");
 pruefe("2 Portionen: Volumen halbiert", menge("z-bruehe", 2), "600 ml");
 pruefe("2 Portionen: TL als Bruch", menge("z-salz", 2), "¾ TL");
-pruefe("2 Portionen: Stueck-Einheit als Bruch", menge("z-thymian", 2), "1½ Stiel");
+pruefe("2 Portionen: Stueck-Einheit als Bruch", menge("z-thymian", 2), "1½ Stiele");
 pruefe("2 Portionen: Spanne skaliert mit", menge("z-essig", 2), "½–1 EL");
 pruefe("6 Portionen: TL als Bruch", menge("z-salz", 6), "2¼ TL");
 pruefe("6 Portionen: Volumen", menge("z-bruehe", 6), "1800 ml");
 pruefe("6 Portionen: Spanne", menge("z-essig", 6), "1½–3 EL");
-pruefe("8 Portionen: glatte Zehen", menge("z-knoblauch", 8), "4 Zehe");
-pruefe("skalieren:false bleibt fix (2)", menge("z-lorbeer", 2), "2 Blatt");
-pruefe("skalieren:false bleibt fix (8)", menge("z-lorbeer", 8), "2 Blatt");
+pruefe("8 Portionen: glatte Zehen", menge("z-knoblauch", 8), "4 Zehen");
+pruefe("skalieren:false bleibt fix (2)", menge("z-lorbeer", 2), "2 Blätter");
+pruefe("skalieren:false bleibt fix (8)", menge("z-lorbeer", 8), "2 Blätter");
 pruefe("mengenlose Zutat bleibt leer", menge("z-pfeffer", 8), "");
 
 // Keine Zutat darf bei irgendeiner Portionszahl NaN/undefined liefern.
@@ -781,6 +793,43 @@ pruefe("Einkauf: Auswahl aus der URL lesen",
 pruefe("Einkauf: Auswahl in die URL schreiben",
   EK.auswahlSchreiben([{ id: "spaetzle", portionen: 8 }, { id: "maultaschen", portionen: null }]),
   "spaetzle:8,maultaschen");
+// Wie man es im Laden verlangt (T-0083).
+(function () {
+  function rezept(titel, zutaten) { return { rezept: { titel: titel, portionen: 2, zutaten: zutaten }, portionen: 2 }; }
+  function z(name, menge, einheit, mehr) {
+    return Object.assign({ name: name, menge: menge, einheit: einheit }, mehr || {});
+  }
+  function text(auswahl) {
+    return EK.listeBauen(auswahl).map(function (p) {
+      return [p.name, P.mengeFormatieren({ menge: p.menge, menge_bis: p.menge_bis, einheit: p.einheit }, 1), p.quellen.join("+")];
+    });
+  }
+  pruefe("Einkauf/T-0083: g und kg, ml und l, Stueck und ohne Einheit sind je ein Posten",
+    text([rezept("A", [z("Mehl", 1, "kg"), z("Milch", 0.3, "l"), z("Zwiebel", 1, "Stueck")]),
+          rezept("B", [z("Mehl", 500, "g"), z("Milch", 200, "ml"), z("Zwiebel", 2, null)])]),
+    [["Mehl", "1,5 kg", "A+B"], ["Milch", "500 ml", "A+B"], ["Zwiebel", "3", "A+B"]]);
+  pruefe("Einkauf/T-0083: Loeffel und Gramm bleiben getrennt",
+    text([rezept("A", [z("Butter", 1, "EL"), z("Butter", 50, "g")])]).length, 2);
+  pruefe("Einkauf/T-0083: Stuecke werden ganz, erst nach der Summe, Loeffel nicht",
+    text([rezept("A", [z("Eier", 1.5, null), z("Oel", 1.5, "EL"), z("Tomaten", 0.5, "Dose", { menge_bis: 1.5 })]),
+          rezept("B", [z("Eier", 1.5, null)])]),
+    [["Eier", "3", "A+B"], ["Oel", "1½ EL", "A"], ["Tomaten", "1–2 Dosen", "A"]]);
+  // 3 x 7 Eier fuer 7 statt 3 Portionen: gerechnet 49.00000000000001.
+  var drittel = rezept("A", [z("Eier", 7, null)]); drittel.rezept.portionen = 3; drittel.portionen = 7;
+  pruefe("Einkauf/T-0083: ein Rechenrest kostet kein ganzes Ei",
+    text([drittel, Object.assign({}, drittel), Object.assign({}, drittel)])[0][1], "49");
+
+  // Mengenlos neben Menge: eine Zeile, beide Rezepte, egal in welcher Folge.
+  var ohne = rezept("A", [z("Salz", null, null)]), mit = rezept("B", [z("Salz", 1, "TL")]);
+  pruefe("Einkauf/T-0083: die mengenlose Zeile geht im Posten mit Menge auf",
+    [text([ohne, mit]), text([mit, ohne]), text([ohne])],
+    [[["Salz", "1 TL", "A+B"]], [["Salz", "1 TL", "B+A"]], [["Salz", "", "A"]]]);
+  var klein = rezept("A", [z("Mehl", 600, "g")]), gross = rezept("A", [z("Mehl", 600, "g")]); gross.portionen = 4;
+  pruefe("Einkauf/T-0083: ueber die 1000er-Grenze bleibt der Posten derselbe",
+    [klein, gross].map(function (a) { var p = EK.listeBauen([a])[0]; return [p.schluessel, p.einheit]; }),
+    [["Mehl|g|skaliert", "g"], ["Mehl|g|skaliert", "kg"]]);
+})();
+
 pruefe("Einkauf: leere Auswahl ergibt leere Liste", EK.listeBauen([]), []);
 
 // --- Einkaufsliste streng und ehrlich (T-0075) ------------------------

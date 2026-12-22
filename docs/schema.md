@@ -66,9 +66,9 @@ gerundet:
 
 - **Gewicht/Volumen** (`g`, `ml`, alles nicht unten Genannte): ab 10
   ganzzahlig, darunter eine Nachkommastelle. `133,33 ml` -> `133 ml`,
-  `9,44 g` -> `9,4 g`.
+  `9,44 g` -> `9,4 g`. Werte knapp ueber 0 werden `0,1`, nicht `0`.
 - **Grosse Einheiten** (`kg`, `l`): unter 10 **zwei** Nachkommastellen,
-  ab 10 wie oben ganzzahlig. Eine Stelle waere hier 100 g bzw. 100 ml —
+  ab 10 eine, ab 100 ganzzahlig. Eine Stelle waere hier 100 g bzw. 100 ml —
   aus `0,75 l` wurde `0,8 l` (T-0058). Zwei Stellen sind wieder dieselbe
   Feinheit wie eine Stelle bei `g` und `ml`.
 - **Stueck-artige Einheiten** (`EL`, `TL`, `Msp`, `Prise`, `Stueck`,
@@ -77,6 +77,12 @@ gerundet:
   gaengige Kuechenbrueche
   (¼, ⅓, ½, ⅔, ¾). `1,5 TL` -> `1½ TL`, `2,25 TL` -> `2¼ TL`.
   Werte knapp ueber 0 fallen nicht auf 0, sondern auf ¼.
+- Ueber eins steht die Mehrzahl der Einheit („8 Stiele", „2 Prisen"). In
+  den Daten steht immer die Einzahl; eine neue Einheit braucht dafuer
+  einen Eintrag in `MEHRZAHL` (`js/portionen.js`).
+- Fallen beide Grenzen einer Spanne beim Runden zusammen, steht eine Zahl.
+- Die Einkaufsliste zeigt Gezaehltes in ganzen Stuecken (aufgerundet, nach
+  der Summe) und rechnet `g`/`kg` sowie `ml`/`l` zusammen.
 - `skalieren: false` haelt die Menge fest; sie wird gedaempft dargestellt
   und traegt einen Hinweis-Tooltip.
 - Mengenlose Zutaten (`menge: null`) bleiben leer.

@@ -15,7 +15,8 @@
 // 100 ml. Aus 0,75 l wurde deshalb "0,8 l" — fuenfzig Milliliter daneben,
 // und bei 1,25 kg Mehl entsprechend. Grosse Einheiten bekommen darum zwei
 // Nachkommastellen; das sind wieder 10 ml bzw. 10 g, dieselbe
-// Groessenordnung wie die eine Stelle bei ml und g.
+// Groessenordnung wie die eine Stelle bei ml und g. Ab 10 reicht eine
+// Stelle, ab 100 keine (T-0083): aus 12,5 l wurden vorher "13 l".
 
 (function (global) {
   "use strict";
@@ -36,6 +37,17 @@
     { wert: 3 / 4, zeichen: "¾" },
     { wert: 1, zeichen: null } // null = auf die naechste ganze Zahl aufrunden
   ];
+
+  // Davon die, die auch im Laden halb sein duerfen. Alles andere — ohne
+  // Einheit, Dose, Bund, Zehe — kauft man nur ganz (T-0083).
+  var LOEFFEL_EINHEITEN = ["EL", "TL", "Msp", "Prise", "Handvoll"];
+
+  // Mehrzahl, wo sie anders lautet. EL, TL, Msp, Bund, Handvoll und die
+  // Masse bleiben, wie sie sind.
+  var MEHRZAHL = {
+    Prise: "Prisen", Zehe: "Zehen", Blatt: "Blätter", Stiel: "Stiele",
+    Zweig: "Zweige", Dose: "Dosen", Packung: "Packungen", Scheibe: "Scheiben"
+  };
 
   // Einheiten, in denen eine Nachkommastelle grob statt fein ist.
   var GROSSE_EINHEITEN = ["kg", "l"];
@@ -63,10 +75,14 @@
   // Gewicht/Volumen: ab 10 ganzzahlig, darunter eine Nachkommastelle —
   // bei kg und l zwei, siehe Kopf der Datei. Ohne Einheit gilt die
   // g/ml-Regel; so bleibt der alte Einzelaufruf gueltig.
+  // Kleinstmengen fallen nicht auf 0, sondern auf die kleinste Stufe —
+  // wie beim Bruch: "0 g Safran" hiesse, keinen zu nehmen (T-0083).
   function dezimalRunden(wert, einheit) {
-    if (wert >= 10) return Math.round(wert);
-    if (istGrosseEinheit(einheit)) return Math.round(wert * 100) / 100;
-    return Math.round(wert * 10) / 10;
+    var gross = istGrosseEinheit(einheit);
+    var stufe = gross ? (wert >= 100 ? 1 : wert >= 10 ? 10 : 100)
+                      : (wert >= 10 ? 1 : 10);
+    var gerundet = Math.round(wert * stufe) / stufe;
+    return gerundet === 0 && wert > 0 ? 1 / stufe : gerundet;
   }
 
   // Stueck-artig: ganzer Anteil + naechstgelegener Kuechenbruch.
@@ -108,8 +124,18 @@
   // (T-0077). Bis dahin waren "Stueck" und "Stück" beide erlaubt: die eine
   // Form stand ohne Umlaut in der Tabelle, und auf der Einkaufsliste
   // waren es zwei Posten.
-  function einheitAnzeigen(einheit) {
-    return einheit === "Stueck" ? "Stück" : einheit;
+  // `anzahl` ist die angezeigte Zahl als Text: massgeblich ist, was
+  // dasteht, nicht der ungerundete Wert. Bis eins steht die Einzahl
+  // ("½ Stiel", "1 Prise"), darueber die Mehrzahl (T-0083).
+  function einheitAnzeigen(einheit, anzahl) {
+    if (einheit === "Stueck") return "Stück";
+    var einzahl = anzahl === undefined || /^[1¼⅓½⅔¾]$/.test(anzahl);
+    return einzahl ? einheit : (MEHRZAHL[einheit] || einheit);
+  }
+
+  // Im Laden gibt es keine halbe Zwiebel.
+  function nurGanzKaeuflich(einheit) {
+    return istBruchEinheit(einheit) && LOEFFEL_EINHEITEN.indexOf(einheit) === -1;
   }
 
   // Menge + Einheit einer Zutat fuer den gewuenschten Faktor.
@@ -120,9 +146,14 @@
 
     var text = wertFormatieren(zutat.menge * f, zutat.einheit);
     if (zutat.menge_bis !== null && zutat.menge_bis !== undefined) {
-      text += "–" + wertFormatieren(zutat.menge_bis * f, zutat.einheit);
+      // Fallen beide Grenzen beim Runden zusammen, ist es keine Spanne
+      // mehr: "11–11 g" (T-0083).
+      var bis = wertFormatieren(zutat.menge_bis * f, zutat.einheit);
+      if (bis !== text) {
+        return text + "–" + bis + (zutat.einheit ? " " + einheitAnzeigen(zutat.einheit, bis) : "");
+      }
     }
-    return zutat.einheit ? text + " " + einheitAnzeigen(zutat.einheit) : text;
+    return zutat.einheit ? text + " " + einheitAnzeigen(zutat.einheit, text) : text;
   }
 
   // Auswahlwerte fuer die Portions-Umschaltung: halbe, einfache,
@@ -145,6 +176,7 @@
     dezimalRunden: dezimalRunden,
     istBruchEinheit: istBruchEinheit,
     istGrosseEinheit: istGrosseEinheit,
+    nurGanzKaeuflich: nurGanzKaeuflich,
     BRUCH_EINHEITEN: BRUCH_EINHEITEN,
     MASS_EINHEITEN: MASS_EINHEITEN,
     ALLE_EINHEITEN: ALLE_EINHEITEN,

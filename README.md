@@ -30,7 +30,8 @@ Dann http://localhost:8412 aufrufen.
   gedämpft dargestellt.
 - **Einkaufsliste**: In der Übersicht Rezepte ankreuzen, dann
   „Einkaufsliste öffnen". Zutaten werden über die gewählten Rezepte
-  addiert (gleicher Name **und** gleiche Einheit), je Rezept lässt sich
+  addiert (gleicher Name **und** gleiche Einheit; g/kg und ml/l werden
+  umgerechnet, Gezähltes wie Eier auf ganze aufgerundet), je Rezept lässt sich
   die Portionszahl einstellen (Vorgabe: die zuletzt am Rezept gewählte),
   Posten lassen sich abhaken; die Haken gelten nur für diese Auswahl.
   Die Auswahl steht in der URL — die Liste ist damit teilbar und
