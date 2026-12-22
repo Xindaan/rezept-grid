@@ -105,6 +105,17 @@
     return protokoll === "file:";
   }
 
+  // Zwei Leser:innen, zwei Saetze (T-0082): `message` sagt, was kaputt
+  // ist und wie man es behebt, und geht in die Konsole; `nutzertext` steht
+  // auf der Seite.
+  var NICHT_ERREICHBAR = "Das Rezept lässt sich gerade nicht laden. Bitte später noch einmal versuchen.";
+
+  function meldung(technisch, nutzertext) {
+    var f = new Error(technisch);
+    f.nutzertext = nutzertext;
+    return f;
+  }
+
   // Liefert { rezept, offline }.
   function rezeptLaden(id, protokoll) {
     var prot = protokoll || global.location.protocol;
@@ -128,12 +139,17 @@
         var netzWeg = !fehler.vomServer && !(fehler instanceof SyntaxError);
         if (eingebettet && netzWeg) return { rezept: eingebettet, offline: true };
         if (eingebettet) {
-          throw new Error('Rezept "' + id + '" konnte nicht geladen werden: ' +
+          throw meldung('Rezept "' + id + '" konnte nicht geladen werden: ' +
             fehler.message + '. Im Manifest steht eine Fassung, sie wird ' +
             'aber nicht gezeigt — sie kann veraltet sein. Neu erzeugen mit: ' +
-            'node tools/build-manifest.js');
+            'node tools/build-manifest.js', NICHT_ERREICHBAR);
         }
-        throw new Error('Rezept "' + id + '" nicht gefunden — weder als rezepte/' + id + '.json erreichbar noch im Manifest.');
+        // Gibt es das Rezept nicht, oder kommt nur gerade niemand heran?
+        var gibtEsNicht = prot === "file:" || fehler.message === "HTTP 404";
+        throw meldung('Rezept "' + id + '" nicht gefunden — weder als rezepte/' + id + '.json erreichbar noch im Manifest.',
+          gibtEsNicht
+            ? "Ein Rezept „" + id + "“ gibt es hier nicht. Vielleicht ist der Link unvollständig oder das Rezept heißt inzwischen anders."
+            : NICHT_ERREICHBAR);
       });
   }
 
@@ -148,7 +164,8 @@
     h.textContent = "Rezept konnte nicht geladen werden";
     document.title = "Fehler — rezept-grid";
     var p = document.createElement("p");
-    p.textContent = fehler.message;
+    p.textContent = fehler.nutzertext || fehler.message;
+    if (fehler.nutzertext && global.console) global.console.error(fehler.message);
     var zurueck = document.createElement("a");
     zurueck.className = "zurueck-link";
     // Siehe render.js: "./" oeffnet per file:// den Finder.

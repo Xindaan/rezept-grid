@@ -1473,9 +1473,9 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
 
   var pk = tabelle("pfannkuchen");
   pruefe("Breiten/DOM: die Mindestbreite steht an der Tabelle",
-    pk.tabelle.style.minWidth, Z.noetigeBreite(pk.modell.spaltenAnzahl) + "px");
+    pk.tabelle.style.minWidth, Z.noetigeBreite(pk.modell.spaltenAnzahl) / 16 + "rem");
   pruefe("Breiten/DOM: und sie ist die gerechnete, nicht irgendeine",
-    pk.tabelle.style.minWidth, "862px");  // sieben Spalten seit T-0084
+    pk.tabelle.style.minWidth, 862 / 16 + "rem");  // sieben Spalten seit T-0084
   pruefe("Breiten/DOM: eine col je Spalte plus die beiden Zutatenspalten",
     pk.breiten.length, pk.modell.spaltenAnzahl + 2);
   pruefe("Breiten/DOM: keine col bleibt ohne Breite",
@@ -1496,13 +1496,13 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
   pruefe("Breiten/DOM: der sticky-Versatz steht als CSS-Variable",
     pk.tabelle.style["--zutat-links"],
     Math.round(Z.spaltenbreiten(
-      [0], Z.noetigeBreite(pk.modell.spaltenAnzahl)).zutatenPx[0]) + "px");
+      [0], Z.noetigeBreite(pk.modell.spaltenAnzahl)).zutatenPx[0]) / 16 + "rem");
 
   // Und ein zweites Rezept mit anderer Stufenzahl, damit nicht eine
   // zufaellig passende Konstante durchgeht.
   var mtT = tabelle("maultaschen");
   pruefe("Breiten/DOM: andere Stufenzahl, andere Mindestbreite",
-    [mtT.tabelle.style.minWidth, mtT.breiten.length], ["493px", 6]);
+    [mtT.tabelle.style.minWidth, mtT.breiten.length], [493 / 16 + "rem", 6]);
 
   // --- Der Kuerzungsvermerk gehoert der Stufe (T-0056) ---------------
   // Zwei Stufen koennen sich eine Spalte teilen; aufgespannt wird sie von
@@ -2241,7 +2241,9 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
   // eine Farbe aendert, sieht hier sofort, welche Paarung darunter leidet.
   function tokens(block) {
     var t = {};
-    block.replace(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})/g, function (_, name, hex) { t[name] = hex; });
+    block.replace(/--([a-z0-9-]+):\s*(#[0-9a-f]{6}|var\(--([a-z0-9-]+)\))/g, function (_, name, wert, verweis) {
+      t[name] = verweis ? t[verweis] : wert;   // Verweise stehen hinter ihrem Ziel
+    });
     return t;
   }
   var bloecke = css.match(/:root\s*\{[^}]*\}/g);
@@ -2262,7 +2264,7 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
   ["papier", "karte", "flaeche2"].forEach(function (f) {
     ["tinte", "tinte2", "gedaempft", "akzent"].forEach(function (v) { paare.push([v, f, 4.5]); });
   });
-  paare.push(["tinte", "akzent-flaeche", 4.5], ["tinte", "warnung-flaeche", 4.5],
+  paare.push(["tinte", "segment", 4.5], ["tinte", "akzent-flaeche", 4.5], ["tinte", "warnung-flaeche", 4.5],
     ["gedaempft", "warnung-flaeche", 4.5], ["ruhe-tinte", "block-ruhe", 4.5], ["gitter", "karte", 3]);
   function zuSchwach(t) {
     return paare.filter(function (p) { return !(kontrast(t[p[0]], t[p[1]]) >= p[2]); })
@@ -2271,6 +2273,12 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
   pruefe("Kontrast/T-0081: der Rechner kennt Schwarz auf Weiss", kontrast("#000000", "#ffffff").toFixed(1), "21.0");
   pruefe("Kontrast/T-0081: Schrift und Gitter hell", zuSchwach(hell), []);
   pruefe("Kontrast/T-0081: Schrift und Gitter dunkel", zuSchwach(dunkel), []);
+
+  // Auf Papier gilt kein Dunkelmodus (T-0065): jeder Ton, den er aendert,
+  // muss im Druckblock wieder hell werden (T-0082, `--segment` fehlte).
+  var druck = tokens(css.slice(css.indexOf("@media print")).match(/:root\s*\{[^}]*\}/)[0]);
+  pruefe("CSS/T-0082: der Druck nimmt jeden Ton des Dunkelmodus zurueck",
+    Object.keys(tokens(bloecke[1])).filter(function (n) { return !druck[n]; }), []);
 
   // Zwei Quelltext-Pruefungen, im Browser gemessen und hier festgehalten:
   // Links ohne eigene Farbe standen dunkel mit 2,2:1 da, und Schrift in px
@@ -2282,6 +2290,10 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
     return "";
   });
   pruefe("CSS/T-0081: keine Schriftgroesse in px", pxSchrift, []);
+  // Schwellen in em wachsen mit der Schrift (T-0082): bei doppelter
+  // Browser-Schrift kommt die Stufenliste schon unter 1200 px.
+  pruefe("CSS/T-0082: keine Breitenschwelle in px",
+    (css.match(/@media[^{]*width:\s*[\d.]+px/g) || []), []);
 
   function bauen(id) {
     var r = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, id + ".json"), "utf8"));
@@ -2326,6 +2338,19 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
   pruefe("Stufenliste/T-0081: jede Stufe hat eine Ueberschrift",
     [stufen.length, stufen.filter(function (k) { return k.tagName !== "H2"; }).length],
     [sp.modell.rezept.schritte.length, 0]);
+
+  // Verstaendlich ohne Vorwissen (T-0082).
+  var mt = bauen("maultaschen").ziel;
+  pruefe("Stufenliste/T-0082: Marken und Zusammenlauf ohne Fachwort",
+    [mt.querySelectorAll(".marke-strang").map(function (k) { return k.textContent; }),
+     mt.querySelector(".stufe-zulauf").textContent],
+    [["┌ neuer Teil"], "⤙ Hier kommt zusammen: „Teig ruhen lassen“ (aus 4 Zutaten) + „Füllung mischen“ (aus 12 Zutaten)"]);
+  var hilfe = mt.querySelector(".lesehilfe");
+  pruefe("Lesehilfe/T-0082: zugeklappt vor dem Rezept, je Ansicht ein eigener Absatz",
+    [hilfe.tagName, hilfe.getAttribute("open"), hilfe.querySelectorAll(".nur-tabelle").length,
+     hilfe.querySelectorAll(".nur-liste").length,
+     mt.children.indexOf(hilfe) < mt.children.indexOf(mt.querySelector(".grid-rahmen"))],
+    ["DETAILS", null, 1, 1, true]);
 
   // Kopplung per Tastatur: gleiche Antwort wie beim Ueberfahren.
   var zelle = ziel.querySelector('[data-schritt="s-teig"]');
@@ -2672,7 +2697,7 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
     stufe("s-c", 600, ["z-c"], []), stufe("s-d", 60, ["z-d"], ["s-a", "s-b", "s-c"])
   ])).querySelector(".kennzahl-warnung");
   pruefe("Zu zweit: die Warnung im Kopf nennt den Zweipersonen-Plan",
-    warnung ? /Zu zweit wären es 21 Min/.test(warnung.textContent) : "keine Warnung", true);
+    warnung ? /zu zweit 21 Min/.test(warnung.textContent) : "keine Warnung", true);
 
   // (c) Schmoren endet in Spalte 2, der Salat in Spalte 3 viel frueher:
   // das Planende gehoert an das Schmoren.
@@ -3255,10 +3280,35 @@ function seitenPruefen() {
     })
     .then(function (ziel) {
       pruefe("Seite: ?rezept=constructor findet keine Objekt-Eigenschaft",
-        texte(ziel, ".probleme").join("").indexOf("nicht gefunden") > -1, true);
+        texte(ziel, ".probleme").join("").indexOf("gibt es hier nicht") > -1, true);
       pruefe("Seite/T-0081: die Fehlerseite hat h1, Titel und Ansage",
         [ziel.querySelectorAll("h1").length, document.title, ziel.querySelector(".probleme").getAttribute("role")],
         [1, "Fehler — rezept-grid", "alert"]);
+      // Zwei Leser:innen, zwei Saetze (T-0082): die Seite erklaert, die
+      // Konsole nennt Datei und Manifest. Und nicht jeder Fehler heisst,
+      // dass es das Rezept nicht gibt.
+      var echtFehler = console.error, konsole = [];
+      console.error = function (t) { konsole.push(t); };
+      function mit(antwort, suche) {
+        globalThis.fetch = antwort;
+        return seiteLaden(suche).then(function (z) { return z.querySelector(".probleme p").textContent; });
+      }
+      return mit(function () { return Promise.resolve({ ok: false, status: 404 }); }, "?rezept=fehlt")
+        .then(function (t404) {
+          return mit(function () { return Promise.resolve({ ok: false, status: 500 }); }, "?rezept=fehlt").then(function (t500) {
+            return mit(function () { return Promise.resolve({ ok: false, status: 500 }); }, "?rezept=spaetzle").then(function (tAlt) {
+              console.error = echtFehler;
+              pruefe("Seite/T-0082: die Meldung kommt ohne Entwicklersprache aus und trennt weg von gerade nicht da",
+                [t404, t500, tAlt].map(function (t) {
+                  return [/gibt es hier nicht/.test(t), /gerade nicht laden/.test(t), /Manifest|\.json|HTTP|node /.test(t)];
+                }), [[true, false, false], [false, true, false], [false, true, false]]);
+              pruefe("Seite/T-0082: die Einzelheiten stehen in der Konsole",
+                [konsole.length, konsole.every(function (t) { return /Manifest/.test(t); })], [3, true]);
+            });
+          });
+        });
+    })
+    .then(function () {
       // Netz weg (T-0086): alle drei Seiten stehen, mit Hinweis und Datum.
       globalThis.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };
       globalThis.REZEPTE_STAND = "2026-11-04";

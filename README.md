@@ -24,6 +24,8 @@ Dann http://localhost:8412 aufrufen.
 
 - **Übersicht**: `index.html` listet alle Rezepte.
 - **Einzelrezept**: `index.html?rezept=<id>`, z. B. `?rezept=eierkuchen`.
+- **Lesehilfe**: „So liest du das Rezept" über dem Rezept erklärt die
+  Notation, am Telefon die Stufenliste, ab Tabletbreite die Tabelle.
 - **Portionen**: Knöpfe im Kopf rechnen alle Mengen um. Gewichte dezimal,
   gezählte Zutaten als Küchenbrüche (`1½ TL`). Einzelne Zutaten sind von
   der Skalierung ausgenommen (Lorbeer, eine Prise Salz) und werden
@@ -37,7 +39,7 @@ Dann http://localhost:8412 aufrufen.
   Die Auswahl steht in der URL — die Liste ist damit teilbar und
   übersteht ein Neuladen. Rezepte aus dem Link, die es nicht gibt,
   werden genannt.
-- **Kochmodus**: blendet alles aus, was gerade nicht dran ist, und zeigt
+- **Kochmodus**: nimmt alles zurück, was gerade nicht dran ist, und zeigt
   je Stufe die **neu** dazukommenden Zutaten, die Anweisung und einen
   Countdown. Navigation per Knopf, Pfeiltasten (ohne Umschalt-, Alt-,
   Strg- oder Befehlstaste) oder Escape zum Beenden.

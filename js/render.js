@@ -268,7 +268,10 @@
     // Untergrenze per CSS statt per JavaScript. Im Vorschau-Pane feuert
     // ResizeObserver nachweislich nie; eine Untergrenze, die daran haengt,
     // waere dort einfach weg.
-    tabelle.style.minWidth = noetig + "px";
+    // In rem, nicht in px (T-0082): wer im Browser groessere Schrift
+    // einstellt, bekommt eine breitere Tabelle, die quer scrollt. In px
+    // blieb sie stehen, und die Titel brachen Buchstabe fuer Buchstabe.
+    tabelle.style.minWidth = noetig / 16 + "rem";
     tabelle.style.width = "100%";
 
     // Linker Rand der Zutatenspalte fuer position: sticky (T-0023).
@@ -277,7 +280,7 @@
     // Die tatsaechliche Breite, nicht der nominale Anteil: auf schmalen
     // Geraeten steht die Mengenspalte auf ihrer Pixelgrenze, und ein
     // Versatz aus dem Anteil wuerde die Zutatenspalte darueberschieben.
-    tabelle.style.setProperty("--zutat-links", Math.round(mass.zutatenPx[0]) + "px");
+    tabelle.style.setProperty("--zutat-links", Math.round(mass.zutatenPx[0]) / 16 + "rem");
 
     // Nominale Anteile wie bisher. Die Pixeluntergrenze der beiden
     // Zutatenspalten setzt stil.css nur fuer schmale Schirme (T-0039) —
@@ -534,10 +537,9 @@
     // die Planung und keine Nebensaechlichkeit.
     if (Z.braucht2Haende(dauern, vorstufen, unbeauf)) {
       streifen.appendChild(el("p", "kennzahl-warnung",
-        "Die Zeitachse zeigt den Weg für eine Person: " +
-        G.dauerFormatieren(gesamt) +
-        ". Zu zweit wären es " + G.dauerFormatieren(Z.zuZweit(dauern, vorstufen, unbeauf)) +
-        " — zwei Schritte fallen zusammen, die allein nacheinander gehen."));
+        "Allein dauert es " + G.dauerFormatieren(gesamt) +
+        ", zu zweit " + G.dauerFormatieren(Z.zuZweit(dauern, vorstufen, unbeauf)) +
+        ": dann laufen Schritte gleichzeitig, die allein nacheinander gehen."));
     }
     return streifen;
   }
@@ -580,6 +582,29 @@
   // Das Leerzeichen gehoert weiter in den Text und nicht in die
   // CSS-Marge, sonst klebt beim Kopieren "AusstattungRuehrschuessel"
   // (T-0037).
+  // Wie man die Notation liest (T-0082). Zugeklappt, damit sie nur eine
+  // Zeile kostet; geoeffnet steht der Absatz da, der zur sichtbaren
+  // Ansicht gehoert (stil.css). Beide Ansichten kodieren dasselbe, aber
+  // die eine mit Breite und die andere mit Einzug.
+  function lesehilfeBauen() {
+    var hilfe = el("details", "lesehilfe");
+    hilfe.appendChild(el("summary", null, "So liest du das Rezept"));
+    hilfe.appendChild(el("p", "nur-tabelle",
+      "Links stehen die Zutaten, rechts daneben die Schritte. Ein Kasten " +
+      "fasst alles zusammen, neben dem er steht. Weiter rechts heißt später: " +
+      "die Zahlen oben sind Minuten ab dem Anfang."));
+    hilfe.appendChild(el("p", "nur-liste",
+      "Die Schritte stehen in der Reihenfolge, in der sie beginnen; „ab 10 " +
+      "Min“ heißt zehn Minuten nach dem Anfang. Ein eingerückter Schritt " +
+      "macht mit dem weiter, was davor entstanden ist. Beginnt einer wieder " +
+      "ganz links, fängt ein neuer Teil an."));
+    hilfe.appendChild(el("p", null,
+      "Tippe eine Zutat an, um sie abzuhaken. „fix“ heißt: diese Menge " +
+      "bleibt gleich, egal für wie viele du kochst. „Ohne Zutun“ ist Zeit, " +
+      "in der etwas ruht oder gart, ohne dass du danebenstehst."));
+    return hilfe;
+  }
+
   function anhangBauen(rezept) {
     var hatGefaess = !!rezept.gefaess;
     var hatTags = !!(rezept.tags && rezept.tags.length);
@@ -1301,6 +1326,8 @@
     // Hinter dem Kopf, damit die Seite mit ihrer h1 beginnt (T-0081).
     var problemBox = problemeBauen(modell.probleme);
     if (problemBox) ziel.appendChild(problemBox);
+
+    ziel.appendChild(lesehilfeBauen());
 
     var rahmen = el("div", "grid-rahmen");
     var tabelle = tabelleBauen(modell, portionen);

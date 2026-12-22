@@ -248,7 +248,7 @@
     // Ein Strang, der wieder links anfaengt, faengt wirklich neu an. Ohne
     // den Satz liest man die Einrueckung als Ausrutscher.
     if (tiefe === 0 && i > 0) {
-      marken.appendChild(el("span", "stufen-marke marke-strang", "┌ neuer Strang"));
+      marken.appendChild(el("span", "stufen-marke marke-strang", "┌ neuer Teil"));
     }
     // Jenseits der Einrueckungsgrenze traegt die Position die Tiefe nicht
     // mehr, also traegt sie ein Text.
@@ -260,9 +260,11 @@
     var gabel = werte.gabeln[i];
     if (gabel) {
       var zulauf = el("p", "stufe-zulauf");
-      zulauf.appendChild(el("span", "zulauf-label", "⤙ Zusammenlauf"));
+      zulauf.appendChild(el("span", "zulauf-label", "⤙ Hier kommt zusammen:"));
+      // "aus 10 Zutaten": gezaehlt ist alles, was bis dahin im Teil steckt,
+      // nicht was dieser Schritt braucht (T-0082).
       zulauf.appendChild(document.createTextNode(" " + gabel.teile.map(function (t) {
-        return t.titel + " (" + t.zutaten + (t.zutaten === 1 ? " Zutat)" : " Zutaten)");
+        return "„" + t.titel + "“ (aus " + t.zutaten + (t.zutaten === 1 ? " Zutat)" : " Zutaten)");
       }).join(" + ")));
       stufe.appendChild(zulauf);
     }

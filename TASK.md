@@ -28,15 +28,6 @@ nachstellen.
 
 ## Backlog
 
-- **T-0082** **Lesbarkeit und Verstaendnis.** Keine Lesehilfe fuer die
-  Notation; Jargon "Strang" und "Zusammenlauf (10 Zutaten)";
-  Anweisungstext 14 px, Zeitangaben 11,8 px; Abhaken nicht erkennbar;
-  Zeitachsen-Hinweis am Telefon, wo es keine Zeitachse gibt; Fehlermeldung
-  in Entwicklersprache. Tablet: Zeitachse beim Querscrollen nicht sticky,
-  ein Tipp auf eine Stufe scrollt die gerade gekoppelten Zutaten aus dem
-  Bild; Spaltenmass in px bricht bei Textvergroesserung. Befunde
-  ui-mobil-4/-5/-6/-8/-9/-13/-16/-17/-18, ui-gross-2/-3/-5/-8.
-
 - **T-0085** **Wartbarkeit und Doku-Stand.** `el()` dreimal byte-gleich;
   Zutatenzeile und Stufenmarken in Tabelle und Stufenliste getrennt
   gebaut; render.js mit fuenf Zustaendigkeiten; sechs von sechzehn
@@ -63,6 +54,16 @@ nachstellen.
   „etwas Schmand" schreiben; (b) als Zutat mit Menge fuehren. Empfehlung:
   (a), der Schmand ist nur ein Vorschlag. Rezeptinhalt, deshalb Vorlage.
 
+- **T-0093** **Vorlage: Tipp auf eine Stufe (Tabelle).** Ein Tipp hebt die
+  Zutaten der Stufe hervor und rollt im selben Zug zum Wortlaut, bei
+  hohen Tabellen rund 600 px weit: die Hervorhebung ist dann aus dem Bild
+  (ui-gross-3; die Doppelwirkung ist eine Entscheidung aus T-0066).
+  Optionen: (a) erster Tipp hebt nur hervor, ein zweiter auf dieselbe
+  Stufe springt; (b) kleiner Knopf "Anweisung" in der Zelle, der Tipp
+  hebt nur hervor; (c) so lassen, dazu im Wortlaut ein Ruecksprung "zur
+  Tabelle". Empfehlung: (c) — aendert keine gelernte Geste und braucht
+  keinen Platz in den schmalen Zellen.
+
 - **T-0089** **Echter Offline-Betrieb (Vorlage, wartet auf Entscheidung).**
   Frage: soll die App auch ohne Netz starten? T-0086 hilft nur, solange
   der Browser die Seite noch im Zwischenspeicher hat. Optionen: (a) so
@@ -86,6 +87,20 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0082** (2026-12-22) **Lesbarkeit und Verstaendnis.** Aufklappbare
+  Lesehilfe ueber dem Rezept, je Ansicht mit eigenem Absatz; "neuer Teil"
+  und "Hier kommt zusammen: ... (aus 10 Zutaten)" statt Strang und
+  Zusammenlauf; Hinweis zu zweit ohne "Zeitachse"; Fehlermeldungen fuer
+  Leser:innen, Einzelheiten in die Konsole, "gibt es nicht" getrennt von
+  "gerade nicht erreichbar". Telefon: Wortlaut 16 px, Zeiten 14 px, Kreis
+  zum Abhaken in Stufen- und Einkaufsliste, Tippziele 44 px. Kochmodus:
+  Kommendes mit .55 statt .28 Deckkraft. Dunkel: gewaehlte Portion heller
+  als die Rille. Tablet: Kopf der Zutatenspalten steht beim Querscrollen;
+  Breiten und Schwellen in rem/em, bei doppelter Browser-Schrift
+  gemessen. Beifang: dunkel gedruckt blieb die Warnbox dunkel. Offen als
+  Vorlage: T-0093 (Tipp auf eine Stufe). 444 -> 450, 12 Negativproben je
+  rot.
 
 - **T-0083** (2026-12-22) **Mengenanzeige und Einkaufsliste.** Anzeige:
   Kleinstmengen fallen nicht auf 0, kg/l behalten ab 10 eine Stelle,
