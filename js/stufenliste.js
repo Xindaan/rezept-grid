@@ -224,7 +224,9 @@
     stufe.dataset.schritt = schritt.id;
 
     var kopf = el("div", "stufe-kopf");
-    kopf.appendChild(el("span", "schritt-titel", schritt.titel));
+    // Ueberschrift, damit man sich am Telefon von Stufe zu Stufe
+    // vorlesen lassen kann — dort ist diese Liste die Hauptansicht.
+    kopf.appendChild(el("h2", "schritt-titel", schritt.titel));
 
     var dauer = G.dauerFormatieren(schritt.dauer_s);
     var ab = "ab " + minuten(spalte.start) + " Min";

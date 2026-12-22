@@ -91,6 +91,21 @@ nachstellen.
 
 ## Done
 
+- **T-0081** (2026-12-22) **Barrierefreiheit.** Links in Akzentfarbe statt
+  Browser-Blau; `color-scheme` gesetzt; `--gedaempft` und `--gitter` so
+  nachgezogen, dass jede Schrift auf ihrer Flaeche 4,5:1 und das Gitter
+  3:1 haelt (die Pruefung rechnet es aus den Tokens); Schrift in rem.
+  Der Sprung zum Wortlaut nimmt den Fokus mit und rollt bei reduzierter
+  Bewegung nicht. Portionswahl als benannte Gruppe, Knoepfe mit Einheit,
+  Auswahlkaestchen mit Rezeptname, Tabelle mit Namen und Spaltenkoepfen,
+  Stufenliste mit h2, aktive Stufe `aria-current`, Einkaufsposten als
+  checkbox, Auswahlzaehler aus einer staendigen Live-Region, Fehlerseite
+  mit h1 und Titel, Kopplung auch per Tastatur, forced-colors-Zweig.
+  Neu `js/dom.js` (`bildlauf`). Nicht gebaut: Pfeiltasten zwischen den
+  Zutaten (ui-gross-6) — einzelne Tab-Stopps sind bei Kontrollkaestchen
+  das Standardverhalten. Angesehen in 375 und 768 px, hell, dunkel und mit
+  erzwungenen Farben. 420 -> 435, 21 Negativproben je rot.
+
 - **T-0086** (2026-12-22) **Auslieferung, Offline, Eingabewege.**
   (a) Jedes Skript und das Stylesheet traegt in index.html eine Kennung
   aus seinem Inhalt (`?v=`), geschrieben von `tools/build-manifest.js`

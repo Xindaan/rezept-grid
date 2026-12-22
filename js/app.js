@@ -141,8 +141,12 @@
     ziel.textContent = "";
     var box = document.createElement("section");
     box.className = "probleme";
-    var h = document.createElement("h2");
+    box.setAttribute("role", "alert");
+    // Die einzige Ueberschrift der Seite, also h1 — und der Titel im Reiter
+    // sagt es auch (T-0081).
+    var h = document.createElement("h1");
     h.textContent = "Rezept konnte nicht geladen werden";
+    document.title = "Fehler — rezept-grid";
     var p = document.createElement("p");
     p.textContent = fehler.message;
     var zurueck = document.createElement("a");

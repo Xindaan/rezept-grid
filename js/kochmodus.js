@@ -524,6 +524,9 @@
           function (knoten) {
             knoten.classList.toggle("koch-aktiv", s.index === aktiv);
             knoten.classList.toggle("koch-erledigt", s.index < aktiv);
+            // Welche Stufe dran ist, sagte bisher nur die Deckkraft.
+            if (s.index === aktiv) knoten.setAttribute("aria-current", "step");
+            else knoten.removeAttribute("aria-current");
           }
         );
       });
@@ -577,11 +580,9 @@
         .concat(traeger.filter(function (k) { return k.tagName === "TD"; }));
       var zielKnoten = kandidaten.filter(sichtbar)[0];
       if (!zielKnoten) return;
-      var ruhig = global.matchMedia &&
-        global.matchMedia("(prefers-reduced-motion: reduce)").matches;
       zielKnoten.scrollIntoView({
         block: zielKnoten.classList.contains("zutat") ? "nearest" : "start",
-        behavior: ruhig ? "auto" : "smooth"
+        behavior: global.RezeptDom.bildlauf()
       });
     }
 
@@ -755,7 +756,10 @@
       // Alle Markierungen im Grid zuruecksetzen.
       Array.prototype.forEach.call(
         ziel.querySelectorAll(".koch-neu, .koch-im-topf, .koch-aktiv, .koch-erledigt"),
-        function (n) { n.classList.remove("koch-neu", "koch-im-topf", "koch-aktiv", "koch-erledigt"); }
+        function (n) {
+          n.classList.remove("koch-neu", "koch-im-topf", "koch-aktiv", "koch-erledigt");
+          n.removeAttribute("aria-current");
+        }
       );
     }
 

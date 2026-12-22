@@ -26,6 +26,7 @@
   // Spalte je Schritt mit rowspan ueber seinen Zeilenblock.
   function tabelleBauen(modell, portionen) {
     var tabelle = el("table", "grid");
+    tabelle.setAttribute("aria-label", "Ablauf: " + modell.rezept.titel);
     var koerper = el("tbody");
     var faktor = portionen / modell.rezept.portionen;
 
@@ -167,9 +168,16 @@
   function zeitachseBauen(modell) {
     var kopf = el("thead", "zeitachse");
     var tr = el("tr");
+    // Zwei Spaltenkoepfe statt eines Kopfs ueber beiden (T-0081): sichtbar
+    // steht hier "Zeitachse", vorgelesen wird, was in der Spalte steht.
+    // Die Marken rechts davon sagen ihre Minute selbst.
+    var kopfMenge = el("th", "zeitachse-menge");
+    kopfMenge.scope = "col";
+    kopfMenge.setAttribute("aria-label", "Menge");
+    tr.appendChild(kopfMenge);
     var beschriftung = el("th", "zeitachse-label", "Zeitachse ▸");
-    beschriftung.colSpan = 2;
-    beschriftung.scope = "row";
+    beschriftung.scope = "col";
+    beschriftung.setAttribute("aria-label", "Zutat");
     tr.appendChild(beschriftung);
 
     // Jede Marke ist der START ihrer Spalte, linksbuendig genau dort, wo
@@ -323,7 +331,11 @@
     function springen() {
       var ziel = document.getElementById("anweisung-" + schrittId);
       if (!ziel) return;
-      ziel.scrollIntoView({ behavior: "smooth", block: "center" });
+      ziel.scrollIntoView({ behavior: global.RezeptDom.bildlauf(), block: "center" });
+      // Der Fokus geht mit (T-0081): sonst verspricht der Knopf "Anweisung
+      // anzeigen", und ohne Blick auf den Schirm passiert nichts.
+      ziel.tabIndex = -1;
+      ziel.focus({ preventScroll: true });
       ziel.classList.remove("ist-angesprungen");
       // Reflow erzwingen, sonst startet die Animation beim zweiten Tippen
       // auf dieselbe Stufe nicht neu.
@@ -407,15 +419,21 @@
 
   // Umschaltung der Portionszahl. `beiWechsel` bekommt den neuen Wert.
   function portionsWahlBauen(rezept, portionen, beiWechsel) {
+    var einheit = rezept.portionen_einheit || "Portionen";
     // Segmentiert statt vier Einzelknoepfe: eine Rille, in der genau eine
     // Zahl gewaehlt ist. Das liest sich als "eine Groesse von mehreren"
     // statt als vier unabhaengige Schalter.
     var wahl = el("div", "portionen-wahl portionen-segment");
+    // Ohne Namen las der Screenreader nur "2, 4, 6, 8" — auf der
+    // Einkaufsliste je Rezept einmal (T-0081).
+    wahl.setAttribute("role", "group");
+    wahl.setAttribute("aria-label", "Menge für " + rezept.titel);
     var knoepfe = [];
 
     P.portionsOptionen(rezept.portionen).forEach(function (wert) {
       var knopf = el("button", "portionen-knopf", String(wert));
       knopf.type = "button";
+      knopf.setAttribute("aria-label", wert + " " + einheit);
       knopf.setAttribute("aria-pressed", String(wert === portionen));
       if (wert === portionen) knopf.classList.add("ist-aktiv");
       knopf.addEventListener("click", function () {
@@ -430,7 +448,7 @@
       wahl.appendChild(knopf);
     });
 
-    wahl.appendChild(el("span", "portionen-einheit", rezept.portionen_einheit || "Portionen"));
+    wahl.appendChild(el("span", "portionen-einheit", einheit));
     return wahl;
   }
 
@@ -800,6 +818,12 @@
         if (erlaubt()) umschalten(spalte, true);
       });
       element.addEventListener("mouseleave", function () { umschalten(spalte, false); });
+      // Dieselbe Antwort fuer die Tastatur (T-0081). focusin/focusout, weil
+      // in der Stufenzelle der Knopf den Fokus traegt und nicht sie selbst.
+      element.addEventListener("focusin", function () {
+        if (erlaubt()) umschalten(spalte, true);
+      });
+      element.addEventListener("focusout", function () { umschalten(spalte, false); });
     }
 
     modell.spalten.forEach(function (spalte) {
@@ -829,9 +853,10 @@
   function postenBauen(p) {
     var eintrag = el("li", "einkauf-posten");
     eintrag.dataset.schluessel = p.schluessel;
-    eintrag.setAttribute("role", "button");
+    // Abgehakt ist ein Zustand: checkbox wie im Rezept (T-0060, T-0081).
+    eintrag.setAttribute("role", "checkbox");
     eintrag.tabIndex = 0;
-    eintrag.setAttribute("aria-pressed", "false");
+    eintrag.setAttribute("aria-checked", "false");
 
     eintrag.appendChild(el("span", "posten-menge"));
 
@@ -844,7 +869,7 @@
     function umschalten() {
       var an = !eintrag.classList.contains("abgehakt");
       eintrag.classList.toggle("abgehakt", an);
-      eintrag.setAttribute("aria-pressed", String(an));
+      eintrag.setAttribute("aria-checked", String(an));
       if (eintrag.parentElement) einkaufSichern(eintrag.parentElement);
     }
     eintrag.addEventListener("click", umschalten);
@@ -917,7 +942,7 @@
         eintrag = postenBauen(p);
         if (gemerkt[p.schluessel]) {
           eintrag.classList.add("abgehakt");
-          eintrag.setAttribute("aria-pressed", "true");
+          eintrag.setAttribute("aria-checked", "true");
         }
       }
       mengeSchreiben(eintrag, p);
@@ -1022,6 +1047,10 @@
     // Steht vor der Portionswahl, weil deren Callback sie fortschreibt
     // statt die Seite neu zu zeichnen (T-0044).
     var liste = el("ul", "einkauf-liste");
+    // Kontrollkaestchen sind keine Listenpunkte mehr — die Liste ist fuer
+    // Hilfsmittel deshalb eine benannte Gruppe.
+    liste.setAttribute("role", "group");
+    liste.setAttribute("aria-label", "Einkaufsliste");
     liste.dataset.merker = E.hakenSchluessel(auswahl.map(function (a) { return a.rezept.id; }));
 
     // Je Rezept die Portionszahl einstellbar — die Liste soll das
@@ -1153,6 +1182,8 @@
       var kasten = document.createElement("input");
       kasten.type = "checkbox";
       kasten.value = r.id;
+      // Sonst heissen alle Kaestchen der Seite gleich (T-0081).
+      kasten.setAttribute("aria-label", "Für die Einkaufsliste: " + r.titel);
       if (gemerkteAuswahl[r.id]) kasten.checked = true;
       kasten.addEventListener("change", function () { auswahlAktualisieren(true); });
       wahl.appendChild(kasten);
@@ -1170,8 +1201,14 @@
     // ganze Leiste taucht auf. Das Kontrollkaestchen meldet seinen eigenen
     // Zustand, aber nicht, dass daraufhin ein Weg zur Einkaufsliste
     // entstanden ist. Die Zahl ist die kuerzeste Ansage, die das sagt.
+    //
+    // Angesagt wird sie aus einem eigenen Knoten, der immer dasteht: eine
+    // Live-Region, die im selben Zug erst sichtbar wird, bleibt in der
+    // Regel stumm (T-0081).
     var zaehler = el("span", "einkauf-zaehler");
-    zaehler.setAttribute("aria-live", "polite");
+    var ansage = el("p", "nur-vorlesen");
+    ansage.setAttribute("role", "status");
+    ziel.appendChild(ansage);
     var knopf = el("a", "koch-start", "Einkaufsliste öffnen");
     leiste.appendChild(zaehler);
     leiste.appendChild(knopf);
@@ -1188,6 +1225,8 @@
       zaehler.textContent = gewaehlt.length === 1
         ? "1 Rezept gewählt"
         : gewaehlt.length + " Rezepte gewählt";
+      // Beim Aufbau der Seite nichts ansagen — da hat niemand gewaehlt.
+      if (sichern) ansage.textContent = zaehler.textContent;
       knopf.href = "index.html?einkauf=" + gewaehlt.join(",");
       if (M && sichern) M.schreiben("auswahl", { ids: gewaehlt });
     }
@@ -1215,9 +1254,6 @@
     modell.portionen = function () { return portionen; };
 
     ziel.textContent = "";
-
-    var problemBox = problemeBauen(modell.probleme);
-    if (problemBox) ziel.appendChild(problemBox);
 
     var zurueck = el("a", "zurueck-link", "Alle Rezepte");
     // Nicht "./": das ist ein Verzeichnis-URL, und den reicht macOS beim
@@ -1260,6 +1296,10 @@
       mengenAktualisieren(ziel, modell, portionen);
       sichern();
     }, beiKochstart));
+
+    // Hinter dem Kopf, damit die Seite mit ihrer h1 beginnt (T-0081).
+    var problemBox = problemeBauen(modell.probleme);
+    if (problemBox) ziel.appendChild(problemBox);
 
     var rahmen = el("div", "grid-rahmen");
     var tabelle = tabelleBauen(modell, portionen);

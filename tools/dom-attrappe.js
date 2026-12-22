@@ -82,6 +82,7 @@ function knotenBauen(tagName) {
     },
 
     setAttribute: function (name, wert) { attribute[name] = String(wert); },
+    removeAttribute: function (name) { delete attribute[name]; },
     getAttribute: function (name) {
       return attribute[name] === undefined ? null : attribute[name];
     },

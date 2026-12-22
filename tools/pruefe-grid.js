@@ -1278,13 +1278,13 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
       menge("Spätzlemehl"), "800 g");
   })();
 
-  // Zweimal Abhaken schaltet wieder aus, und aria-pressed geht mit.
+  // Zweimal Abhaken schaltet wieder aus, und aria-checked geht mit.
   var einer = posten()[0];
   var warAn = einer.classList.contains("abgehakt");
   einer.ausloesen("click");
-  pruefe("Einkauf/DOM: Abhaken schaltet um, aria-pressed folgt",
-    [einer.classList.contains("abgehakt"), einer.getAttribute("aria-pressed")],
-    [!warAn, String(!warAn)]);
+  pruefe("Einkauf/DOM: Abhaken schaltet um, aria-checked folgt",
+    [einer.classList.contains("abgehakt"), einer.getAttribute("aria-checked"), einer.getAttribute("role")],
+    [!warAn, String(!warAn), "checkbox"]);
 })();
 
 // --- Ofen vorheizen als eigener Strang (T-0078) -----------------------
@@ -2169,8 +2169,147 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
   });
   var ziel = DOM.knotenBauen("div");
   R.uebersichtRendern(rezepte, ziel);
-  pruefe("Uebersicht: der Auswahlzaehler wird angesagt",
-    ziel.querySelector(".einkauf-zaehler").getAttribute("aria-live"), "polite");
+  // Seit T-0081 aus einem eigenen, immer sichtbaren Knoten: der Zaehler
+  // selbst taucht im selben Zug erst auf, und das bleibt meist stumm.
+  var ansage = ziel.querySelector(".nur-vorlesen");
+  var vorher = ansage.textContent;
+  var kasten = ziel.querySelectorAll("input")[0];
+  kasten.checked = true;
+  kasten.ausloesen("change");
+  pruefe("Uebersicht: der Auswahlzaehler wird angesagt, aber nicht beim Aufbau",
+    [ansage.getAttribute("role"), ansage.hidden, vorher, ansage.textContent],
+    ["status", false, "", "1 Rezept gewählt"]);
+  pruefe("Uebersicht/T-0081: jedes Kaestchen nennt sein Rezept",
+    ziel.querySelectorAll("input").map(function (k) { return k.getAttribute("aria-label"); }),
+    rezepte.map(function (r) { return "Für die Einkaufsliste: " + r.titel; }));
+})();
+
+// --- 5a5h2. Barrierefreiheit (T-0081) --------------------------------
+(function () {
+  var css = fs.readFileSync(path.join(wurzel, "css/stil.css"), "utf8");
+
+  // Kontraste aus den Tokens gerechnet, wie WCAG 2.1 es vorschreibt. Wer
+  // eine Farbe aendert, sieht hier sofort, welche Paarung darunter leidet.
+  function tokens(block) {
+    var t = {};
+    block.replace(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})/g, function (_, name, hex) { t[name] = hex; });
+    return t;
+  }
+  var bloecke = css.match(/:root\s*\{[^}]*\}/g);
+  var hell = tokens(bloecke[0]);
+  var dunkel = Object.assign({}, hell, tokens(bloecke[1]));
+  function helligkeit(hex) {
+    var k = [1, 3, 5].map(function (i) {
+      var c = parseInt(hex.substr(i, 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2];
+  }
+  function kontrast(a, b) {
+    var x = helligkeit(a), y = helligkeit(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
+  var paare = [];
+  ["papier", "karte", "flaeche2"].forEach(function (f) {
+    ["tinte", "tinte2", "gedaempft", "akzent"].forEach(function (v) { paare.push([v, f, 4.5]); });
+  });
+  paare.push(["tinte", "akzent-flaeche", 4.5], ["tinte", "warnung-flaeche", 4.5],
+    ["gedaempft", "warnung-flaeche", 4.5], ["ruhe-tinte", "block-ruhe", 4.5], ["gitter", "karte", 3]);
+  function zuSchwach(t) {
+    return paare.filter(function (p) { return !(kontrast(t[p[0]], t[p[1]]) >= p[2]); })
+      .map(function (p) { return p[0] + "/" + p[1] + " " + kontrast(t[p[0]], t[p[1]]).toFixed(2); });
+  }
+  pruefe("Kontrast/T-0081: der Rechner kennt Schwarz auf Weiss", kontrast("#000000", "#ffffff").toFixed(1), "21.0");
+  pruefe("Kontrast/T-0081: Schrift und Gitter hell", zuSchwach(hell), []);
+  pruefe("Kontrast/T-0081: Schrift und Gitter dunkel", zuSchwach(dunkel), []);
+
+  // Zwei Quelltext-Pruefungen, im Browser gemessen und hier festgehalten:
+  // Links ohne eigene Farbe standen dunkel mit 2,2:1 da, und Schrift in px
+  // folgt der Schriftgroesse des Browsers nicht.
+  pruefe("CSS/T-0081: Links haben eine eigene Farbe", /(^|\n)a\s*\{[^}]*color:\s*var\(--akzent\)/.test(css), true);
+  var pxSchrift = [];
+  css.replace(/([^{}]+)\{([^{}]*)\}/g, function (_, auswahl, block) {
+    if (/font(-size)?:[^;]*\d(\.\d+)?px/.test(block)) pxSchrift.push(auswahl.trim());
+    return "";
+  });
+  pruefe("CSS/T-0081: keine Schriftgroesse in px", pxSchrift, []);
+
+  function bauen(id) {
+    var r = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, id + ".json"), "utf8"));
+    var ziel = DOM.knotenBauen("div");
+    ziel.className = "rezept";
+    return { ziel: ziel, modell: R.rezeptRendern(r, ziel) };
+  }
+  function namen(ziel, auswahl) {
+    return ziel.querySelectorAll(auswahl).map(function (k) { return k.getAttribute("aria-label"); });
+  }
+  var sp = bauen("spaetzle"), ziel = sp.ziel;
+
+  // Der Sprung nimmt den Fokus mit und faehrt nur, wer Fahrt mag.
+  var anweisung = document.getElementById("anweisung-s-teig");
+  var knopf = ziel.querySelector('[data-schritt="s-teig"]').querySelector(".schritt-knopf");
+  var echtMM = globalThis.matchMedia;
+  globalThis.matchMedia = function (q) { return { matches: /reduce/.test(q) }; };
+  knopf.ausloesen("click");
+  var ruhig = anweisung.angesprungenMit.behavior;
+  globalThis.matchMedia = function () { return { matches: false }; };
+  knopf.ausloesen("click");
+  globalThis.matchMedia = echtMM;
+  pruefe("Sprung/T-0081: reduzierte Bewegung springt, sonst wird gerollt",
+    [ruhig, anweisung.angesprungenMit.behavior], ["auto", "smooth"]);
+  pruefe("Sprung/T-0081: der Fokus steht auf dem Wortlaut",
+    [document.activeElement === anweisung, anweisung.tabIndex], [true, -1]);
+  document.activeElement = document.body;
+
+  var wahl = ziel.querySelector(".portionen-wahl");
+  pruefe("Portionen/T-0081: die Gruppe nennt das Rezept, der Knopf die Einheit",
+    [wahl.getAttribute("role"), wahl.getAttribute("aria-label"),
+     namen(wahl, ".portionen-knopf")[0]],
+    ["group", "Menge für Spätzle", wahl.querySelector(".portionen-knopf").textContent + " Portionen"]);
+
+  var kopf = [".zeitachse-menge", ".zeitachse-label"].map(function (k) { return ziel.querySelector(k); });
+  pruefe("Tabelle/T-0081: Name und Spaltenkoepfe",
+    [ziel.querySelector("table").getAttribute("aria-label"),
+     kopf.map(function (k) { return [k.tagName, k.getAttribute("aria-label"), k.scope]; })],
+    ["Ablauf: Spätzle", [["TH", "Menge", "col"], ["TH", "Zutat", "col"]]]);
+
+  var stufen = ziel.querySelector(".stufenliste").querySelectorAll(".schritt-titel");
+  pruefe("Stufenliste/T-0081: jede Stufe hat eine Ueberschrift",
+    [stufen.length, stufen.filter(function (k) { return k.tagName !== "H2"; }).length],
+    [sp.modell.rezept.schritte.length, 0]);
+
+  // Kopplung per Tastatur: gleiche Antwort wie beim Ueberfahren.
+  var zelle = ziel.querySelector('[data-schritt="s-teig"]');
+  function gekoppelt() { return ziel.querySelectorAll(".gekoppelt").length > 0; }
+  zelle.querySelector(".schritt-knopf").ausloesen("click");   // die Festsetzung von oben loesen
+  var vorFokus = gekoppelt();
+  zelle.ausloesen("focusin");
+  var mitFokus = gekoppelt();
+  zelle.ausloesen("focusout");
+  pruefe("Kopplung/T-0081: der Fokus koppelt und loest wieder", [vorFokus, mitFokus, gekoppelt()], [false, true, false]);
+
+  // Kochmodus: die aktive Stufe ist nicht nur an der Deckkraft zu sehen.
+  var km = K.kochmodusBauen(sp.modell, ziel);
+  function dran() {
+    var ids = {};
+    ziel.querySelectorAll("[data-schritt]").forEach(function (n) {
+      if (n.getAttribute("aria-current") === "step") ids[n.dataset.schritt] = true;
+    });
+    return Object.keys(ids).length;
+  }
+  var ohne = dran(); km.starten(); var mit = dran(); km.beenden();
+  pruefe("Kochmodus/T-0081: genau eine Stufe ist als aktuell ausgezeichnet, danach keine",
+    [ohne, mit, dran()], [0, 1, 0]);
+
+  // Eine Meldung verdraengt die h1 nicht vom Seitenanfang.
+  var kaputt = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, "spaetzle.json"), "utf8"));
+  kaputt.zutaten.push({ id: "z-lose", name: "Lose Zutat", menge: 1, einheit: "g" });
+  var wo = DOM.knotenBauen("div");
+  R.rezeptRendern(kaputt, wo);
+  var text = wo.textContent;
+  pruefe("Rezept/T-0081: die Seite beginnt mit h1, die Meldung folgt",
+    [wo.querySelectorAll(".probleme").length,
+     text.indexOf("Spätzle") < text.indexOf(wo.querySelector(".probleme").textContent)], [1, true]);
 })();
 
 // --- 5a5i. Der Kochmodus folgt der Stufe (T-0071) -------------------
@@ -3068,6 +3207,9 @@ function seitenPruefen() {
     .then(function (ziel) {
       pruefe("Seite: ?rezept=constructor findet keine Objekt-Eigenschaft",
         texte(ziel, ".probleme").join("").indexOf("nicht gefunden") > -1, true);
+      pruefe("Seite/T-0081: die Fehlerseite hat h1, Titel und Ansage",
+        [ziel.querySelectorAll("h1").length, document.title, ziel.querySelector(".probleme").getAttribute("role")],
+        [1, "Fehler — rezept-grid", "alert"]);
       // Netz weg (T-0086): alle drei Seiten stehen, mit Hinweis und Datum.
       globalThis.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };
       globalThis.REZEPTE_STAND = "2026-11-04";
