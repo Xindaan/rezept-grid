@@ -20,7 +20,7 @@
 // Knoten mit einer id, damit getElementById sie findet — auch wenn der
 // Baum (wie in den Pruefungen) gar nicht am body haengt. Im Browser macht
 // das der Dokumentbaum selbst.
-var nachIdRegister = {};
+var nachIdRegister = Object.create(null);
 
 var ERLAUBT_UNBEKANNT = {
   // JS- und Node-Interna: JSON.stringify fragt toJSON ab, die
@@ -332,7 +332,6 @@ function suchen(wurzel, auswahl) {
 function anmelden(ziel) {
   var g = ziel || globalThis;
   var body = knotenBauen("body");
-  var nachId = {};
   g.document = {
     createElement: knotenBauen,
     createTextNode: textknotenBauen,
@@ -341,14 +340,10 @@ function anmelden(ziel) {
     // es an, damit das Laden im Test gesteuert werden kann.
     readyState: "loading",
     title: "",
-    // Erst im Register der wirklich vergebenen ids nachsehen. Nur wenn
-    // dort nichts steht, einen leeren Knoten erfinden — sonst wuerde ein
-    // Sprung ins Leere wie ein gelungener aussehen.
-    getElementById: function (id) {
-      if (nachIdRegister[id]) return nachIdRegister[id];
-      if (!nachId[id]) { nachId[id] = knotenBauen("div"); nachId[id].id = id; }
-      return nachId[id];
-    },
+    // Unbekannte id -> null, wie im Browser (T-0080). Bis dahin erfand
+    // die Attrappe einen Knoten, und ein Sprung ins Leere sah aus wie ein
+    // gelungener.
+    getElementById: function (id) { return nachIdRegister[id] || null; },
     addEventListener: function () {},
     removeEventListener: function () {},
     querySelectorAll: function (a) { return suchen(body, a); },

@@ -31,15 +31,13 @@ DOM.anmelden();
 //    aus DIESER Datei sichtbar war; im Browser waere es abgestuerzt.
 //    Ein Pruefskript, das dem Produktionscode heimlich eigene Variablen
 //    leiht, prueft nicht das, was ausgeliefert wird.
-require("../js/merker.js");
-require("../js/zeitmass.js");
-require("../js/grid.js");
-require("../js/portionen.js");
-require("../js/einkauf.js");
-require("../js/kochmodus.js");
-require("../js/stufenliste.js");
-require("../js/render.js");
-require("../js/app.js");
+//
+// Welche Module, in welcher Reihenfolge, sagt index.html (T-0077) — eine
+// eigene Liste hier bliebe gruen, wenn dort ein Skript fehlt.
+var seite = fs.readFileSync(path.join(wurzel, "index.html"), "utf8");
+(seite.match(/src="js\/[a-z]+\.js/g) || []).forEach(function (s) {
+  require("../" + s.slice('src="'.length));
+});
 var G = globalThis.RezeptGrid;
 var P = globalThis.RezeptPortionen;
 var K = globalThis.RezeptKochmodus;
@@ -48,6 +46,7 @@ var S = globalThis.RezeptStufenliste;
 var R = globalThis.RezeptRender;
 var A = globalThis.RezeptApp;
 var M = globalThis.RezeptMerker;
+var Schema = globalThis.RezeptSchema;
 
 var fehler = 0;
 
@@ -71,6 +70,107 @@ function pruefe(name, ist, soll) {
   if (!ok) { fehler++; console.log("FAIL  " + name + "\n      ist:  " + a + "\n      soll: " + b); }
   else console.log("ok    " + name);
 }
+
+// --- 0. Schema zuerst (T-0077) ----------------------------------------
+// Vor allem anderen: ein Rezept mit falschen Typen laesst sich nicht
+// rechnen, und die Pruefungen darunter stuerzten daran ab, statt es zu
+// nennen. Regeln in js/schema.js, dieselben wie in der App.
+var rezeptOrdner = path.join(wurzel, "rezepte");
+var testdatenOrdner = path.join(wurzel, "tools/testdaten");
+var dateien = fs.readdirSync(rezeptOrdner).filter(function (d) { return d.endsWith(".json"); }).sort();
+var testdaten = fs.readdirSync(testdatenOrdner).filter(function (d) { return d.endsWith(".json"); }).sort();
+(function () {
+  var schwer = 0;
+  [[rezeptOrdner, dateien], [testdatenOrdner, testdaten]].forEach(function (paar) {
+    paar[1].forEach(function (datei) {
+      var texte;
+      try {
+        var maengel = Schema.pruefen(JSON.parse(fs.readFileSync(path.join(paar[0], datei), "utf8")));
+        schwer += maengel.filter(function (m) { return m.schwer; }).length;
+        texte = maengel.map(function (m) { return m.text; });
+      } catch (e) {
+        schwer++;
+        texte = ["kein gueltiges JSON: " + e.message];
+      }
+      pruefe("Schema " + datei, texte, []);
+    });
+  });
+  if (schwer) {
+    console.log("\nABGEBROCHEN: mit " + schwer + " Schemafehler(n) laesst sich nicht rechnen — " +
+                "erst die Datei reparieren, dann neu pruefen.");
+    process.exit(1);
+  }
+})();
+
+// Je Fehlerart ein beschaedigtes Rezept: [Name, Beschaedigung, erwartete
+// Meldung, schwer]. Schwer heisst: die App zeigt es nicht an. Grundlage
+// ist jedes Mal die heile Datei, damit genau EIN Mangel gemeldet wird.
+[
+  ["tags als Text", function (r) { r.tags = "schnell"; }, "tags ist nicht eine Liste von Texten", true],
+  ["vorstufen als Text", function (r) { r.schritte[1].vorstufen = "s-teig"; },
+    'Schritt "s-wasser": vorstufen ist nicht eine Liste von Texten', true],
+  ["titel als Zahl", function (r) { r.titel = 5; }, "titel ist nicht ein Text", true],
+  ["titel leer", function (r) { r.titel = " "; }, "titel ist leer", true],
+  ["schritte fehlt", function (r) { delete r.schritte; }, "schritte fehlt", true],
+  ["menge als Text", function (r) { r.zutaten[0].menge = "400"; },
+    'Zutat "z-mehl": menge ist nicht eine Zahl', true],
+  ["skalieren als Text", function (r) { r.zutaten[0].skalieren = "false"; },
+    'Zutat "z-mehl": skalieren ist nicht true oder false', true],
+  ["portionen 0", function (r) { r.portionen = 0; }, "portionen ist nicht größer als 0", true],
+  ["Tippfehler skaliern", function (r) { r.zutaten[0].skaliern = false; },
+    'Zutat "z-mehl": unbekanntes Feld "skaliern"', false],
+  ["Tippfehler im Rezept", function (r) { r.tag = []; }, 'unbekanntes Feld "tag"', false],
+  ["zeit_gesamt_s fehlt", function (r) { delete r.zeit_gesamt_s; }, "zeit_gesamt_s fehlt", false],
+  ["einheit fehlt", function (r) { delete r.zutaten[0].einheit; }, 'Zutat "z-mehl": einheit fehlt', false],
+  ["quelle.url mit javascript:", function (r) { r.quelle = { url: "javascript:alert(1)" }; },
+    'quelle: url "javascript:alert(1)" hat nicht die Form https://…', false],
+  ["quelle mit unbekanntem Feld", function (r) { r.quelle = { link: "x" }; },
+    'quelle: unbekanntes Feld "link"', false],
+  ["Einheit mit Umlaut", function (r) { r.zutaten[0].einheit = "Stück"; },
+    'Zutat "z-mehl": Einheit "Stück" steht nicht im Vokabular', false],
+  ["Name mit Leerzeichen", function (r) { r.zutaten[0].name = "Mehl "; },
+    'Zutat "z-mehl": name hat Leerzeichen am Rand', false],
+  ["Vorstufe steht nicht davor", function (r) { r.schritte[0].vorstufen = ["s-wasser"]; },
+    'Schritt "s-teig": Vorstufe "s-wasser" steht nicht davor', false],
+  ["menge_bis nicht groesser", function (r) { r.zutaten[0].menge_bis = 400; },
+    'Zutat "z-mehl": menge_bis ist nicht größer als menge', false]
+].forEach(function (fall) {
+  var r = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, "spaetzle.json"), "utf8"));
+  fall[1](r);
+  pruefe("Schema meldet: " + fall[0], Schema.pruefen(r), [{ text: fall[2], schwer: fall[3] }]);
+});
+pruefe("Schema meldet: gar kein Rezept, ohne zu werfen",
+  [null, 5, "x", []].map(function (w) { return Schema.schwereFehler(w).length; }), [1, 1, 1, 1]);
+
+// Gleiches Produkt, gleicher Name (docs/konvertierung.md, Fallstrick 8):
+// "Ei" neben "Eier" steht zweimal auf der Einkaufsliste. Verglichen wird
+// ein grober Wortstamm — ohne Gross-/Kleinschreibung, Umlaute und
+// Mehrzahlendung. Sind es wirklich zwei Produkte, gehoert das Paar in die
+// Ausnahmen.
+var NAMEN_AUSNAHMEN = [];
+function namensVarianten(rezepte) {
+  var jeStamm = new Map();
+  rezepte.forEach(function (r) {
+    r.zutaten.forEach(function (z) {
+      var stamm = z.name.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/ß/g, "ss").replace(/(?:ern|er|en|e|n|s)$/, "");
+      if (!jeStamm.has(stamm)) jeStamm.set(stamm, []);
+      if (jeStamm.get(stamm).indexOf(z.name) === -1) jeStamm.get(stamm).push(z.name);
+    });
+  });
+  return Array.from(jeStamm.values()).filter(function (namen) { return namen.length > 1; })
+    .map(function (namen) { return namen.sort().join(" / "); })
+    .filter(function (paar) { return NAMEN_AUSNAHMEN.indexOf(paar) === -1; });
+}
+pruefe("Zutatennamen: Varianten desselben Produkts fallen auf",
+  namensVarianten([{ zutaten: [{ name: "Eier" }, { name: "Zwiebel" }, { name: "Butter" }, { name: "Apfel" }] },
+                   { zutaten: [{ name: "Ei" }, { name: "Zwiebeln" }, { name: "Butter" }, { name: "Äpfel" },
+                               { name: "Eigelb" }] }]),
+  ["Ei / Eier", "Zwiebel / Zwiebeln", "Apfel / Äpfel"]);
+pruefe("Zutatennamen: im Bestand heisst dasselbe Produkt gleich",
+  namensVarianten(dateien.map(function (d) {
+    return JSON.parse(fs.readFileSync(path.join(rezeptOrdner, d), "utf8"));
+  })), []);
 
 // --- 1. Beispielrezept ------------------------------------------------
 var rezept = JSON.parse(fs.readFileSync(path.join(wurzel, "tools/testdaten/linsen-eintopf.json"), "utf8"));
@@ -116,6 +216,8 @@ pruefe("Dauer 3600 s", G.dauerFormatieren(3600), "1 Std");
 pruefe("Dauer null = leer", G.dauerFormatieren(null), "");
 pruefe("Menge ohne Wert", P.mengeFormatieren({menge:null,einheit:null}, 1), "");
 pruefe("Menge 1,5 TL wird zum Bruch", P.mengeFormatieren({menge:1.5,einheit:"TL"}, 1), "1½ TL");
+pruefe("Stueck steht mit Umlaut auf dem Bildschirm (T-0077)",
+  P.mengeFormatieren({menge:2,einheit:"Stueck"}, 1), "2 Stück");
 pruefe("Menge Spanne", P.mengeFormatieren({menge:1,menge_bis:2,einheit:"EL"}, 1), "1–2 EL");
 
 // --- 2b. Rundungsregeln aus T-0003 ------------------------------------
@@ -743,6 +845,19 @@ var kaputt = {
   ]
 };
 var mk = G.gridModellBauen(kaputt);
+pruefe("doppelte Schritt-ID wird gemeldet (T-0077)",
+  G.gridModellBauen({
+    zutaten: [{ id: "z-1", name: "1", menge: 1, einheit: "g" }, { id: "z-2", name: "2", menge: 1, einheit: "g" }],
+    schritte: [
+      { id: "s-1", titel: "a", dauer_s: 60, zutaten: ["z-1"], vorstufen: [] },
+      { id: "s-1", titel: "b", dauer_s: 60, zutaten: ["z-2"], vorstufen: ["s-1"] }
+    ]
+  }).probleme, ['Schritt-ID "s-1" ist doppelt vergeben.']);
+// Eine id wie "constructor" traf in den Nachschlagetabellen den Prototyp:
+// die unbekannte Vorstufe galt als bekannt, und der Plan rechnete NaN.
+pruefe("Vorstufe mit dem Namen einer Objekt-Eigenschaft bleibt unbekannt (T-0077)",
+  Z.vorstufenIndizes([{ id: "s-1" }, { id: "s-2", vorstufen: ["constructor", "s-1"] }]),
+  [[], [0]]);
 // 5 = doppelte Zutat, unbekannte Zutat, unbenutzte Zutat, unbekannte
 // Vorstufe + die Folgemeldung, dass s3 dadurch keinen Block mehr hat.
 pruefe("kaputtes Rezept: 5 Probleme gemeldet", mk.probleme.length, 5);
@@ -894,8 +1009,6 @@ pruefe("nicht-linear: echte Verschraenkung gibt genau 1 Zusammenhangs-Problem",
 // Laeuft ueber rezepte/*.json, nicht nur ueber das Beispiel. Damit faellt
 // auf, wenn ein neu konvertiertes Rezept das Schema verletzt (Teil von
 // T-0011).
-var rezeptOrdner = path.join(wurzel, "rezepte");
-var dateien = fs.readdirSync(rezeptOrdner).filter(function (d) { return d.endsWith(".json"); }).sort();
 
 // T-0079: der Bestand war schon zusammenhaengend; die Umordnung nach dem
 // Stufenbaum darf an ihm nichts aendern (Akzeptanz "unveraendert
@@ -925,8 +1038,6 @@ pruefe("mindestens zwei Rezepte vorhanden", dateien.length >= 2, true);
 // (optional laut Schema). Zwei Pruefungen hatten genau diese Eigenschaften
 // des Bestands als Regel festgeschrieben und haetten das naechste
 // Rezept dieser Art rot gemacht (T-0073).
-var testdatenOrdner = path.join(wurzel, "tools/testdaten");
-var testdaten = ["gurkensalat.json", "kartoffelgratin.json", "linsen-eintopf.json"];
 var zuPruefen = dateien.map(function (d) {
   return { ordner: rezeptOrdner, datei: d };
 }).concat(testdaten.map(function (d) {
@@ -940,76 +1051,7 @@ zuPruefen.forEach(function (eintrag) {
   var maengel = [];
 
   if (r.id !== name) maengel.push('id "' + r.id + '" passt nicht zum Dateinamen');
-  if (!r.portionen || r.portionen < 1) maengel.push("portionen fehlt oder ist < 1");
-
-  // Die Pflichtfelder aus docs/schema.md, bisher ungeprueft (T-0062).
-  // Sie fehlen selten — aber wenn, dann faellt es erst im Browser auf,
-  // und dort als leere Ueberschrift statt als Meldung.
-  if (r.schema !== 1) maengel.push("schema fehlt oder ist nicht 1");
-  if (!r.titel) maengel.push("titel fehlt");
-  if (!Number.isInteger(r.portionen)) maengel.push("portionen ist keine ganze Zahl");
-  if (!("quelle" in r)) maengel.push("quelle fehlt (null bei Eigenkreation)");
-  if (r.quelle !== null && typeof r.quelle !== "object") {
-    maengel.push("quelle ist weder null noch ein Objekt");
-  }
-  if (!Array.isArray(r.zutaten) || !r.zutaten.length) maengel.push("zutaten fehlt oder ist leer");
-  if (!Array.isArray(r.schritte) || !r.schritte.length) maengel.push("schritte fehlt oder ist leer");
-  // Die id-Form ist ASCII-kebab-case; sie ist zugleich der Dateiname und
-  // steht in URLs.
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.id || "")) {
-    maengel.push('id "' + r.id + '" ist kein ASCII-kebab-case');
-  }
-
-  // Einheiten gegen ein festes Vokabular. Ein Tippfehler wie "Zehen"
-  // statt "Zehe" faellt sonst nirgends auf: die Einheit ist dann keine
-  // Bruch-Einheit mehr und die Menge laeuft still in die Dezimalrundung —
-  // aus "1½ Zehe" wird "1,5 Zehen".
-  //
-  // Das Vokabular kommt aus js/portionen.js und steht nicht mehr hier
-  // (T-0062). Dort entscheidet es ueber die Rundung; eine zweite Liste
-  // haette bedeutet, dass eine neue Einheit erst richtig gerundet und
-  // dann trotzdem als Fehler gemeldet wird.
-  var ERLAUBTE_EINHEITEN = P.ALLE_EINHEITEN;
-
-  var ids = {};
-  r.zutaten.forEach(function (z) {
-    if (!z.name) maengel.push('Zutat "' + z.id + '" ohne name');
-    if (!/^z-[a-z0-9]+(-[a-z0-9]+)*$/.test(z.id || "")) {
-      maengel.push('Zutaten-ID "' + z.id + '" folgt nicht dem Muster z-kebab-case');
-    }
-    if (z.einheit && ERLAUBTE_EINHEITEN.indexOf(z.einheit) === -1) {
-      maengel.push('"' + z.id + '": Einheit "' + z.einheit + '" steht nicht im Vokabular');
-    }
-    if (ids[z.id]) maengel.push('Zutaten-ID "' + z.id + '" doppelt');
-    ids[z.id] = true;
-    if ((z.menge === null || z.menge === undefined) && z.einheit) {
-      maengel.push('"' + z.id + '": ohne Menge, aber mit Einheit');
-    }
-    if (z.menge_bis !== undefined && z.menge_bis !== null) {
-      if (z.menge === null || z.menge === undefined) maengel.push('"' + z.id + '": menge_bis ohne menge');
-      else if (z.menge_bis <= z.menge) maengel.push('"' + z.id + '": menge_bis nicht groesser als menge');
-    }
-  });
-
-  var schrittIds = {};
-  r.schritte.forEach(function (s, i) {
-    if (schrittIds[s.id]) maengel.push('Schritt-ID "' + s.id + '" doppelt');
-    schrittIds[s.id] = true;
-    if (!s.titel) maengel.push('Schritt "' + s.id + '" ohne titel');
-    if (typeof s.anweisung !== "string") maengel.push('Schritt "' + s.id + '" ohne anweisung');
-    if (!/^s-[a-z0-9]+(-[a-z0-9]+)*$/.test(s.id || "")) {
-      maengel.push('Schritt-ID "' + s.id + '" folgt nicht dem Muster s-kebab-case');
-    }
-    if (!Array.isArray(s.zutaten)) maengel.push('Schritt "' + s.id + '" ohne zutaten-Feld');
-    if (!("dauer_s" in s)) maengel.push('Schritt "' + s.id + '" ohne dauer_s');
-    if (s.dauer_s !== null && !(typeof s.dauer_s === "number" && s.dauer_s >= 0)) {
-      maengel.push('Schritt "' + s.id + '": dauer_s ist weder null noch eine Zahl >= 0');
-    }
-    (s.vorstufen || []).forEach(function (v) {
-      var davor = r.schritte.slice(0, i).some(function (x) { return x.id === v; });
-      if (!davor) maengel.push('Schritt "' + s.id + '": Vorstufe "' + v + '" steht nicht davor');
-    });
-  });
+  // Felder, Typen, Muster und Querbezuege prueft Abschnitt 0 (T-0077).
 
   // Layout muss ohne Beanstandung durchlaufen.
   var mm = G.gridModellBauen(r);
@@ -2620,6 +2662,24 @@ pruefe("Manifest aktuell (sonst: node tools/build-manifest.js)", manifestMaengel
       return k.textContent;
     }), ["4"]);
 
+  // Ein Eintrag mit falschem Typ faellt weg, statt die Seite bis zu
+  // seinem Verfall lahmzulegen (T-0077). `lesen` loescht ihn auch — sonst
+  // kaeme er bei jedem Neuladen wieder.
+  [["rezept:spaetzle", { portionen: 8, abgehakt: "z-mehl" }], ["rezept:spaetzle", 7],
+   ["auswahl", { ids: "spaetzle" }], ["einkauf:spaetzle", { abgehakt: { a: 1 } }]
+  ].forEach(function (fall) {
+    globalThis.localStorage = DOM.speicherBauen();
+    M.schreiben(fall[0], fall[1]);
+    var wurf = null, ziel = DOM.knotenBauen("div");
+    try {
+      if (fall[0] === "auswahl") R.uebersichtRendern([sp], ziel);
+      else if (fall[0] === "einkauf:spaetzle") R.einkaufRendern([{ rezept: sp, portionen: 4 }], ziel);
+      else R.rezeptRendern(sp, ziel);
+    } catch (e) { wurf = e.message; }
+    pruefe("Merker/DOM: falsche Form unter " + fall[0] + " " + JSON.stringify(fall[1]) + " faellt weg",
+      [wurf, globalThis.localStorage.getItem(M.PRAEFIX + fall[0])], [null, null]);
+  });
+
   // Einkaufsliste: dieselbe Frage, andere Liste.
   globalThis.localStorage = DOM.speicherBauen();
   var mt = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, "maultaschen.json"), "utf8"));
@@ -2902,7 +2962,81 @@ function bestandLadewegPruefen() {
   });
 }
 
-ladewegPruefen().then(bestandLadewegPruefen).then(function () {
+// --- 6c. Die Seite als Ganzes: app.start (T-0077, T-0080) -------------
+// Bis hierher lief `start` in keiner Pruefung. Hier laeuft die URL-Weiche
+// mit einem heilen und zwei kaputten Rezepten: jede Seite zeigt, was heil
+// ist, und nennt, was fehlt.
+function seitenPruefen() {
+  function lade(id) { return JSON.parse(fs.readFileSync(path.join(rezeptOrdner, id + ".json"), "utf8")); }
+  var tagsText = lade("eierkuchen"); tagsText.tags = "schnell";
+  var bestand = { spaetzle: lade("spaetzle"), eierkuchen: tagsText, omelett: null };
+  globalThis.REZEPTE = bestand;
+  globalThis.fetch = function (pfad) {
+    var id = String(pfad).replace("rezepte/", "").replace(".json", "");
+    if (!Object.prototype.hasOwnProperty.call(bestand, id)) return Promise.resolve({ ok: false, status: 404 });
+    return Promise.resolve({ ok: true, json: function () { return Promise.resolve(bestand[id]); } });
+  };
+
+  function seiteLaden(suche, protokoll) {
+    var ziel = DOM.knotenBauen("main");
+    ziel.id = "rezept";
+    globalThis.location = { protocol: protokoll || "http:", search: suche };
+    return A.start().then(function () { return ziel; });
+  }
+  function texte(ziel, auswahl) {
+    return ziel.querySelectorAll(auswahl).map(function (k) { return k.textContent; });
+  }
+
+  // Das Netz darunter: kommt ein kaputtes Rezept an der Formpruefung
+  // vorbei bis in die Uebersicht, kostet es seine Karte, nicht die Seite.
+  var direkt = DOM.knotenBauen("div");
+  var wirft = lade("maultaschen"); wirft.schritte[1].vorstufen = "s-teig";
+  R.uebersichtRendern([bestand.spaetzle, wirft], direkt);
+  pruefe("Uebersicht: ein Rezept, an dem die Rechnung wirft, kostet nur seine Karte",
+    [texte(direkt, ".karte-titel"), texte(direkt, ".probleme p")],
+    [["Spätzle"], ["Hier fehlt: maultaschen."]]);
+
+  return Promise.resolve()
+    .then(function () { return seiteLaden(""); })
+    .then(function (ziel) {
+      pruefe("Seite: die Uebersicht zeigt die heilen Karten und nennt die kaputten",
+        [texte(ziel, ".karte-titel"), texte(ziel, ".probleme h2"), texte(ziel, ".probleme p")],
+        [["Spätzle"], ["2 Rezepte sind beschädigt"], ["Hier fehlt: eierkuchen, omelett."]]);
+      pruefe("Seite: mit dem Grund je Datei", texte(ziel, ".probleme li"),
+        ["eierkuchen: tags ist nicht eine Liste von Texten",
+         "omelett: Die Datei enthält kein Rezept-Objekt"]);
+      return seiteLaden("", "file:");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: dasselbe per Doppelklick", texte(ziel, ".karte-titel"), ["Spätzle"]);
+      return seiteLaden("?rezept=spaetzle");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: das heile Rezept steht da",
+        [texte(ziel, "h1"), document.title], [["Spätzle"], "Spätzle — rezept-grid"]);
+      return seiteLaden("?rezept=eierkuchen");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: das kaputte Rezept wird benannt statt geworfen",
+        texte(ziel, ".probleme").join("").indexOf("tags ist nicht eine Liste von Texten") > -1, true);
+      return seiteLaden("?einkauf=spaetzle:8,eierkuchen,gibtsnicht");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: die Einkaufsliste behaelt das heile Rezept",
+        [texte(ziel, ".einkauf-quelle-name"), texte(ziel, ".portionen-knopf.ist-aktiv")],
+        [["Spätzle"], ["8"]]);
+      pruefe("Seite: und trennt beschaedigt von unbekannt", texte(ziel, ".probleme p"),
+        ["Nicht auf der Liste: eierkuchen.", "Nicht auf der Liste: gibtsnicht."]);
+      return seiteLaden("?rezept=constructor", "file:");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: ?rezept=constructor findet keine Objekt-Eigenschaft",
+        texte(ziel, ".probleme").join("").indexOf("nicht gefunden") > -1, true);
+      globalThis.location = { protocol: "http:", search: "" };
+    });
+}
+
+ladewegPruefen().then(bestandLadewegPruefen).then(seitenPruefen).then(function () {
   console.log(fehler === 0 ? "\nALLE PRUEFUNGEN GRUEN" : "\n" + fehler + " FEHLER");
   process.exit(fehler ? 1 : 0);
 });

@@ -111,6 +111,12 @@ Ursache; nach dem Beheben `node tools/build-manifest.js` nachziehen.
 Per Doppelklick (`file://`) ist das Manifest der reguläre Ladeweg, dort
 springt es weiterhin ein.
 
+**Rote Box "Ein Rezept ist beschädigt".**
+In der genannten Datei hat ein Feld den falschen Typ, oder ein tragendes
+Feld fehlt. Das Rezept wird ausgelassen, alle anderen bleiben erreichbar.
+Der aufklappbare Teil nennt das Feld; `node tools/pruefe-grid.js` meldet
+dasselbe, dazu vertippte Feldnamen.
+
 **Rote Box "Probleme im Rezept" über der Tabelle.**
 Das Rezept verletzt eine Schema-Regel — der Text nennt Zutat bzw.
 Schritt. Häufigster Fall: eine Zutat ist in mehreren Schritten gelistet.
@@ -154,6 +160,9 @@ Steuerdateien: `TASK.md` (Backlog), `STATE.md` (Stand + nächste Schritte).
   `rowspan`s und Lücken. Kein DOM, dadurch headless prüfbar.
 - `js/portionen.js` — Skalierung und metrische Rundung, dazu das
   Einheiten-Vokabular für die ganze App.
+- `js/schema.js` — prüft ein Rezept gegen `docs/schema.md`. Die App nimmt
+  daraus nur die Fehler, mit denen sich nicht rechnen lässt; das
+  Prüfskript meldet alle.
 - `js/einkauf.js` — Zutaten mehrerer Rezepte zu einer Liste
   zusammenfassen. Reine Rechnung.
 - `js/kochmodus.js` — Stufen-Navigation und Countdown. Die

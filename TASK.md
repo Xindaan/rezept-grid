@@ -12,22 +12,6 @@ Quelle von T-0071 bis T-0087: Review Oktober 2026, Bericht in
 nachgestellt. "ohne Gate" heisst Einzelstimme — vor dem Umsetzen selbst
 nachstellen.
 
-- **T-0077** **Kaputte Daten legen keine Seite lahm.** Der Schema-Waechter
-  prueft weder Typen noch unbekannte Felder noch alle Pflichtfelder:
-  `tags` als String, `vorstufen` als String, der Tippfehler `skaliern` und
-  `quelle.url` mit `javascript:` laufen gruen durch. Ein einziges kaputtes
-  Rezept legt dann die ganze Uebersicht lahm (render.js:1053). Doppelte
-  Schritt-IDs werden nicht gemeldet; Ids wie `constructor` treffen in
-  den `{}`-Nachschlagetabellen (grid.js:132, zeitmass.js:250,
-  render.js:487) den Prototyp (Isomorphie aus T-0075). Ein Merker-Eintrag mit falschem Typ
-  legt die Rezeptseite fuer bis zu 24 h lahm (render.js:1215). "Stueck"
-  und "Stück" sind beide erlaubt; gleiche Namen ueber Rezepte prueft
-  niemand. Befunde architektur-2 (bestaetigt, mittel), architektur-3,
-  planer-4, planer-15, zustand-9, architektur-4, mengen-6/-7, daten-5.
-  Akzeptanz: je Fehlerart eine beschaedigte Testdatei, die mit
-  verstaendlicher Meldung rot wird; die Uebersicht zeigt die heilen Karten
-  und meldet die kaputte.
-
 - **T-0080** **Pruefsuite deckt die Oberflaeche ab.** Mutationstest: 279
   Mutanten, 115 gefangen (bereinigt um aequivalente 47 %). Die
   Rechenkerne sind scharf; duenn sind Kochleiste (34 von 43 ueberleben),
@@ -108,6 +92,24 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0077** (2026-12-22) **Kaputte Daten legen keine Seite lahm.**
+  `js/schema.js` prueft Felder, Typen, Muster und Querbezuege aus einer
+  Tabelle; das Pruefskript meldet alles, die App nur, womit sich nicht
+  rechnen laesst. `alleRezepteLaden` sortiert solche Rezepte aus:
+  Uebersicht und Einkaufsliste zeigen die heilen und nennen die
+  beschaedigten samt Feld, die Rezeptseite nennt den Grund. Das
+  Pruefskript bricht bei schweren Schemafehlern mit Meldung ab statt mit
+  TypeError. Doppelte Schritt-IDs werden gemeldet, Nachschlagetabellen
+  ohne Prototyp, `?rezept=constructor` findet nichts mehr. Merker
+  verwirft Eintraege mit falscher Form. "Stueck" ist die eine Form in den
+  Daten, angezeigt wird "Stück". Namensvarianten im Bestand ("Ei /
+  Eier") sind ein Fehler; die Prompt-Vorlage nennt die Regel.
+  Isomorphie: vier weitere `{}`-Tabellen in render.js, stufenliste.js,
+  zeitmass.js; der Kochstand im Merker war seit T-0076 geschuetzt.
+  Aus T-0080 mitgenommen: `app.start` laeuft in der Pruefung,
+  `getElementById` der Attrappe liefert `null`, die Modulliste kommt aus
+  index.html. 364 -> 409, 15 Negativproben je rot.
 
 - **T-0078** (2026-11-04) **Autorenweg: Vorheizen und Plan-Ausgabe.**
   (a) Entschieden 2026-11-04: das Modell traegt zutatenlose

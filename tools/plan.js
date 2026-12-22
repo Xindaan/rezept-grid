@@ -12,6 +12,8 @@
 var fs = require("fs"), path = require("path");
 require("../js/zeitmass.js");
 require("../js/grid.js");
+require("../js/portionen.js");
+require("../js/schema.js");
 
 var datei = process.argv[2];
 if (!datei) {
@@ -19,6 +21,16 @@ if (!datei) {
   process.exit(2);
 }
 var rezept = JSON.parse(fs.readFileSync(path.resolve(datei), "utf8"));
+var schemaFehler = globalThis.RezeptSchema.pruefen(rezept);
+if (schemaFehler.length) {
+  console.log("Schema:");
+  schemaFehler.forEach(function (f) { console.log("  - " + f.text); });
+  console.log("");
+}
+if (schemaFehler.some(function (f) { return f.schwer; })) {
+  console.log("Damit laesst sich kein Plan rechnen.");
+  process.exit(1);
+}
 var m = globalThis.RezeptGrid.gridModellBauen(rezept);
 
 function min(s) { return s === null || s === undefined ? "-" : String(Math.round(s / 6) / 10); }

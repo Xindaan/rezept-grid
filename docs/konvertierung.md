@@ -52,7 +52,8 @@ Fehler — sie hätte sonst keine eindeutige Zeile.
 `Blatt`, `Stiel`, `Zweig`, `Bund`, `Dose`, `Packung`, `Scheibe`,
 `Handvoll`. `pruefe-grid.js` schlägt bei allem anderen an. Grund: Aus
 `Zehen` statt `Zehe` wird still `1,5 Zehen` statt `1½ Zehe`, weil die
-Einheit dann nicht mehr als zählbar erkannt wird.
+Einheit dann nicht mehr als zählbar erkannt wird. `Stueck` steht in der
+Datei ohne Umlaut; angezeigt wird „Stück".
 
 Die Liste steht seit T-0062 nur noch an einer Stelle, in
 `js/portionen.js` — dort, wo sie auch über die Rundung entscheidet. Wer
@@ -131,7 +132,9 @@ doppelt auf der Liste und man kauft zu wenig. Also durchgängig denselben
 Namen verwenden, auch wenn es im Einzelfall grammatisch etwas steif
 klingt („1 | Eier"). Unterschiedliche Produkte dürfen dagegen ruhig
 verschieden heißen — „Spätzlemehl" und „Weizenmehl" sind nicht dasselbe
-und sollen getrennt bleiben.
+und sollen getrennt bleiben. `pruefe-grid.js` meldet Schreibvarianten im
+Bestand („Ei / Eier", „Zwiebel / Zwiebeln"); sind es wirklich zwei
+Produkte, kommt das Paar dort in `NAMEN_AUSNAHMEN`.
 
 **9. `hinweise` und `untertitel` sind Kochwissen, keine Anekdoten.**
 Beides ist nutzersichtbar und der Ton des ganzen Rezepts. Hinein gehört,
@@ -237,8 +240,9 @@ Regeln, die dabei zaehlen:
    Frittierfett.
 
 5. dauer_s in Sekunden je Schritt, nie kumulativ, null wenn die Stufe
-   keine Zeit hat. Setze unbeaufsichtigt: true bei allem, was von allein
-   laeuft (koecheln, gehen lassen, ruhen, marinieren). Eine Ofen-,
+   wirklich keine Zeit kostet (nicht: "weiss ich nicht"). Setze
+   unbeaufsichtigt: true bei allem, was von allein laeuft (koecheln,
+   gehen lassen, ruhen, marinieren). Eine Ofen-,
    Fett- oder Zieltemperatur gehoert als temperatur_c (Zahl, Grad
    Celsius) an den Schritt; die App zeigt sie dort an. Vorheizen ist ein
    eigener Schritt ohne Zutaten (zutaten: [], vorstufen: [],
@@ -278,6 +282,10 @@ Regeln, die dabei zaehlen:
     beaufsichtigten Straengen kommt der mit dem laengeren Restpfad
     zuerst. Die Zeilen ordnet der Renderer selbst; wie die Straenge im
     Array ineinandergreifen, ist dafuer egal.
+
+11. Lies vorher die Zutatennamen in rezepte/*.json und uebernimm
+    vorhandene woertlich (Eier, Zwiebel, Salz ...). Die Einkaufsliste
+    fasst nur gleiche Namen mit gleicher Einheit zusammen.
 
 Danach fuehre bitte aus:
   node tools/build-manifest.js

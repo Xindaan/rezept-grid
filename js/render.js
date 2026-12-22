@@ -484,7 +484,7 @@
     var dauern = modell.spalten.map(function (s) { return s.schritt.dauer_s; });
     var unbeauf = modell.spalten.map(function (s) { return !!s.schritt.unbeaufsichtigt; });
 
-    var nachId = {};
+    var nachId = Object.create(null);
     modell.spalten.forEach(function (s, i) { nachId[s.schritt.id] = i; });
     var vorstufen = modell.spalten.map(function (s) {
       return (s.vorstufen || []).map(function (v) { return nachId[v]; })
@@ -893,15 +893,16 @@
   // Postens; wer ihn behaelt, behaelt seinen Knoten und damit seinen
   // Haken. Nur die Menge wird nachgeschrieben.
   function postenSchreiben(liste, posten) {
-    var alt = {};
+    var alt = Object.create(null);
     Array.prototype.forEach.call(liste.children, function (li) {
       alt[li.dataset.schluessel] = li;
     });
 
     // Nur fuer NEU gebaute Posten: wer schon dasteht, traegt seinen
     // Haken bereits, und der gilt vor dem, was gespeichert war.
-    var gemerkt = {};
-    var stand = M && liste.dataset.merker ? M.lesen(liste.dataset.merker) : null;
+    var gemerkt = Object.create(null);
+    var stand = M && liste.dataset.merker
+      ? M.lesen(liste.dataset.merker, M.mitListe("abgehakt")) : null;
     if (stand && stand.abgehakt) {
       stand.abgehakt.forEach(function (k) { gemerkt[k] = true; });
     }
@@ -944,10 +945,37 @@
     return box;
   }
 
+  // Rezepte, deren Datei beschaedigt ist (T-0077). `kaputt` ist
+  // [{ id, gruende }]. Der Satz ist fuer die Lesenden, die Gruende fuer
+  // den, der die Datei repariert — deshalb eingeklappt.
+  function kaputtHinweisBauen(kaputt, folge) {
+    if (!kaputt || !kaputt.length) return null;
+    var box = el("section", "probleme");
+    box.appendChild(el("h2", null, kaputt.length === 1
+      ? "Ein Rezept ist beschädigt"
+      : kaputt.length + " Rezepte sind beschädigt"));
+    box.appendChild(el("p", null, folge + " " +
+      kaputt.map(function (k) { return k.id; }).join(", ") + "."));
+    box.appendChild(gruendeBauen(kaputt));
+    return box;
+  }
+
+  function gruendeBauen(kaputt) {
+    var mehr = el("details");
+    mehr.appendChild(el("summary", null, "Was in der Datei nicht stimmt"));
+    var liste = el("ul");
+    kaputt.forEach(function (k) {
+      k.gruende.forEach(function (g) { liste.appendChild(el("li", null, k.id + ": " + g)); });
+    });
+    mehr.appendChild(liste);
+    return mehr;
+  }
+
   // Einkaufsliste (T-0026). `auswahl` ist [{rezept, portionen}].
   // `ausManifest` sind die ids, die nur aus dem Manifest kamen (T-0061),
-  // `unbekannt` die aus der URL, zu denen es kein Rezept gibt (T-0075).
-  function einkaufRendern(auswahl, ziel, ausManifest, unbekannt) {
+  // `unbekannt` die aus der URL, zu denen es kein Rezept gibt (T-0075),
+  // `kaputt` die gewaehlten mit beschaedigter Datei (T-0077).
+  function einkaufRendern(auswahl, ziel, ausManifest, unbekannt, kaputt) {
     var E = global.RezeptEinkauf;
     ziel.textContent = "";
 
@@ -963,6 +991,9 @@
 
     var veraltet = veraltetHinweisBauen(ausManifest);
     if (veraltet) ziel.appendChild(veraltet);
+
+    var defekt = kaputtHinweisBauen(kaputt, "Nicht auf der Liste:");
+    if (defekt) ziel.appendChild(defekt);
 
     // Ein Tippfehler im geteilten Link macht den Einkauf sonst unbemerkt
     // kleiner (T-0075).
@@ -1032,17 +1063,35 @@
   // Rezept-Uebersicht (T-0006). WELCHE Rezepte es gibt, sagt das Manifest
   // — ohne Server gibt es kein Verzeichnis-Listing. Was in ihnen steht,
   // holt app.js ueber http frisch aus den JSON-Dateien (T-0061);
-  // `ausManifest` nennt die, bei denen das nicht ging.
-  function uebersichtRendern(rezepte, ziel, ausManifest) {
+  // `ausManifest` nennt die, bei denen das nicht ging, `kaputt` die mit
+  // beschaedigter Datei (T-0077): sie stehen in der Meldung statt als
+  // Karte, und alle anderen bleiben erreichbar.
+  function uebersichtRendern(rezepte, ziel, ausManifest, kaputt) {
     ziel.textContent = "";
+    // Netz unter der Formpruefung aus app.js: wirft die Rechnung bei einem
+    // Rezept trotzdem, kostet das seine Karte und nicht die ganze Seite.
+    kaputt = (kaputt || []).slice();
+    var enden = new Map();
+    rezepte = rezepte.filter(function (r) {
+      try {
+        // Dieselbe Rechnung wie im Rezeptkopf, nicht das JSON-Feld daneben
+        // (T-0070). Fuenf Modelle je Uebersicht sind reine Rechnung ohne
+        // DOM — bei den Groessenordnungen hier nicht messbar.
+        enden.set(r, planende(G.gridModellBauen(r)));
+        return true;
+      } catch (e) {
+        kaputt.push({ id: String(r && r.id), gruende: [e.message] });
+        return false;
+      }
+    });
     // Die Uebersicht zeigt kein Rezept — was das letzte gesichert hat,
     // geht sie nichts an.
     sichernNachHaken = null;
 
     // Angekreuztes ueberlebt den Weg zur Einkaufsliste und zurueck
     // (T-0064). Ohne das faengt man nach jedem Zurueck von vorn an.
-    var gemerkteAuswahl = {};
-    var standAuswahl = M ? M.lesen("auswahl") : null;
+    var gemerkteAuswahl = Object.create(null);
+    var standAuswahl = M ? M.lesen("auswahl", M.mitListe("ids")) : null;
     if (standAuswahl && standAuswahl.ids) {
       standAuswahl.ids.forEach(function (id) { gemerkteAuswahl[id] = true; });
     }
@@ -1056,6 +1105,10 @@
     var veraltet = veraltetHinweisBauen(ausManifest);
     if (veraltet) ziel.appendChild(veraltet);
 
+    var defekt = kaputtHinweisBauen(kaputt, "Hier fehlt:");
+    if (defekt) ziel.appendChild(defekt);
+
+    if (!rezepte.length && defekt) return;
     if (!rezepte.length) {
       var leer = el("section", "probleme");
       leer.appendChild(el("h2", null, "Keine Rezepte gefunden"));
@@ -1077,10 +1130,7 @@
       if (r.untertitel) link.appendChild(el("span", "karte-untertitel", r.untertitel));
 
       var fakten = [];
-      // Dieselbe Rechnung wie im Rezeptkopf, nicht das JSON-Feld daneben
-      // (T-0070). Fuenf Modelle je Uebersicht sind reine Rechnung ohne
-      // DOM — bei den Groessenordnungen hier nicht messbar.
-      var ende = planende(G.gridModellBauen(r));
+      var ende = enden.get(r);
       if (ende) fakten.push(G.dauerFormatieren(ende));
       fakten.push(r.portionen + " " + (r.portionen_einheit || "Portionen"));
       fakten.push(r.schritte.length + " Schritte");
@@ -1154,7 +1204,7 @@
     // Rezepts beschrieben sein kann. Was nicht mehr zur Auswahl steht,
     // wird verworfen — sonst zeigt der Kopf eine Zahl, die kein Knopf
     // traegt, und keiner ist aktiv.
-    var gemerkt = M ? M.lesen("rezept:" + rezept.id) : null;
+    var gemerkt = M ? M.lesen("rezept:" + rezept.id, M.mitListe("abgehakt")) : null;
     var portionen = rezept.portionen;
     if (gemerkt && P.portionsOptionen(rezept.portionen).indexOf(gemerkt.portionen) > -1) {
       portionen = gemerkt.portionen;
@@ -1240,7 +1290,7 @@
     // Erst jetzt die Haken setzen: beide Ansichten muessen stehen, sonst
     // bekommt nur eine von beiden sie (T-0040).
     if (gemerkt && gemerkt.abgehakt && gemerkt.abgehakt.length) {
-      var zeileVonZutat = {};
+      var zeileVonZutat = Object.create(null);
       modell.zeilen.forEach(function (zeile, r) { zeileVonZutat[zeile.zutat.id] = r; });
       gemerkt.abgehakt.forEach(function (zid) {
         var r = zeileVonZutat[zid];

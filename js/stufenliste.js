@@ -36,7 +36,7 @@
   // vor ihrer Stufe (grid.js meldet Verstoesse), deshalb reicht ein
   // Vorwaertslauf ueberall in dieser Datei.
   function indexNachId(modell) {
-    var idx = {};
+    var idx = Object.create(null);
     modell.spalten.forEach(function (s, i) { idx[s.schritt.id] = i; });
     return idx;
   }

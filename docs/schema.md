@@ -26,7 +26,7 @@ gibt es im Schema absichtlich nicht.
 | `titel` | string | ja | Anzeigename |
 | `untertitel` | string | nein | eine Zeile Einordnung |
 | `portionen` | number | ja | **Basis-Portionszahl**, auf die sich alle `menge`-Werte beziehen |
-| `portionen_einheit` | string | nein | Default `"Portionen"`; z. B. `"Glaeser"`, `"Stueck"` |
+| `portionen_einheit` | string | nein | Default `"Portionen"`; z. B. `"Gläser"`, `"Stück"` (freier Text, wird so angezeigt) |
 | `zeit_aktiv_s` | number\|null | ja | Arbeitszeit in Sekunden |
 | `zeit_gesamt_s` | number\|null | ja | Gesamtzeit inkl. Warten, in Sekunden |
 | `gefaess` | string | nein | z. B. `"Grosser Topf, min. 4 L"` |
@@ -73,7 +73,8 @@ gerundet:
   Feinheit wie eine Stelle bei `g` und `ml`.
 - **Stueck-artige Einheiten** (`EL`, `TL`, `Msp`, `Prise`, `Stueck`,
   `Zehe`, `Blatt`, `Stiel`, `Zweig`, `Bund`, `Dose`, `Packung`,
-  `Scheibe`, `Handvoll`): auf gaengige Kuechenbrueche
+  `Scheibe`, `Handvoll`; angezeigt wird `Stueck` als „Stück"): auf
+  gaengige Kuechenbrueche
   (¼, ⅓, ½, ⅔, ¾). `1,5 TL` -> `1½ TL`, `2,25 TL` -> `2¼ TL`.
   Werte knapp ueber 0 fallen nicht auf 0, sondern auf ¼.
 - `skalieren: false` haelt die Menge fest; sie wird gedaempft dargestellt
@@ -178,7 +179,20 @@ nach hinten und das Rezept sieht laenger und stumpf-linear aus.
 - **Letzte Stufe ohne Timer** (`dauer_s: null`): Zelle zeigt nur `titel`,
   keine Zeitangabe; Kochmodus bietet dort keinen Countdown an.
 
-## Validierungsregeln (T-0011)
+## Validierungsregeln (T-0011, T-0077)
+
+Feldnamen, Typen, Muster und Querbezuege stehen als eine Tabelle in
+`js/schema.js`. Das Pruefskript meldet jeden Verstoss; die App blendet
+ein Rezept nur aus, wenn sich damit nicht rechnen laesst (falscher Typ
+oder tragendes Feld fehlt), und nennt es dann. Ein neues Feld gehoert
+dort und hier eingetragen.
+
+- Unbekannte Felder sind ein Fehler — `skaliern` statt `skalieren` wirkte
+  sonst still nicht. Jedes Feld hat den Typ aus den Tabellen oben.
+- `quelle.url` beginnt mit `https://` (oder `http://`).
+- Texte haben keine Leerzeichen am Rand; `menge` ist groesser als 0.
+- Dasselbe Produkt heisst in allen Rezepten gleich ("Eier", nicht einmal
+  "Ei").
 
 - `schema`, `titel`, `portionen`, `quelle`, `zutaten`, `schritte` sind
   vorhanden; `portionen` ist eine ganze Zahl >= 1.

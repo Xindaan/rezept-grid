@@ -23,7 +23,7 @@
   // Einheiten, die man zaehlt oder loeffelt statt wiegt.
   var BRUCH_EINHEITEN = [
     "EL", "TL", "Msp", "Prise",
-    "Stueck", "Stück", "Zehe", "Blatt", "Stiel", "Zweig",
+    "Stueck", "Zehe", "Blatt", "Stiel", "Zweig",
     "Bund", "Dose", "Packung", "Scheibe", "Handvoll"
   ];
 
@@ -104,6 +104,14 @@
     return global.RezeptGrid.zahlFormatieren(dezimalRunden(wert, einheit));
   }
 
+  // In den Daten steht die ASCII-Form, auf dem Bildschirm der Umlaut
+  // (T-0077). Bis dahin waren "Stueck" und "Stück" beide erlaubt: die eine
+  // Form stand ohne Umlaut in der Tabelle, und auf der Einkaufsliste
+  // waren es zwei Posten.
+  function einheitAnzeigen(einheit) {
+    return einheit === "Stueck" ? "Stück" : einheit;
+  }
+
   // Menge + Einheit einer Zutat fuer den gewuenschten Faktor.
   // Mengenlose Zutaten ("nach Geschmack") liefern "".
   function mengeFormatieren(zutat, faktor) {
@@ -114,7 +122,7 @@
     if (zutat.menge_bis !== null && zutat.menge_bis !== undefined) {
       text += "–" + wertFormatieren(zutat.menge_bis * f, zutat.einheit);
     }
-    return zutat.einheit ? text + " " + zutat.einheit : text;
+    return zutat.einheit ? text + " " + einheitAnzeigen(zutat.einheit) : text;
   }
 
   // Auswahlwerte fuer die Portions-Umschaltung: halbe, einfache,
@@ -132,6 +140,7 @@
   global.RezeptPortionen = {
     mengeFormatieren: mengeFormatieren,
     wertFormatieren: wertFormatieren,
+    einheitAnzeigen: einheitAnzeigen,
     bruchFormatieren: bruchFormatieren,
     dezimalRunden: dezimalRunden,
     istBruchEinheit: istBruchEinheit,

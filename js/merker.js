@@ -39,7 +39,11 @@
     }
     function jetzt() { return uhr ? uhr() : Date.now(); }
 
-    function lesen(schluessel) {
+    // `brauchbar` prueft die Form der Daten (T-0077): passt sie nicht, gilt
+    // der Eintrag als kaputt und fliegt heraus (Eigenschaft 2). Ohne das
+    // legte ein Eintrag mit falschem Typ die Rezeptseite lahm, bis er nach
+    // 24 Stunden verfiel.
+    function lesen(schluessel, brauchbar) {
       var a = ablage();
       if (!a) return null;
       var roh;
@@ -52,6 +56,7 @@
       // Uhr verstellt worden, und das Alter laesst sich nicht beurteilen.
       var alter = jetzt() - eintrag.stand;
       if (alter < 0 || alter > MAX_ALTER_MS) { vergessen(schluessel); return null; }
+      if (brauchbar && !brauchbar(eintrag.daten)) { vergessen(schluessel); return null; }
       return eintrag.daten;
     }
 
@@ -75,10 +80,20 @@
     return { lesen: lesen, schreiben: schreiben, vergessen: vergessen };
   }
 
+  // Formpruefung fuer die Eintraege der Seite: `daten` ist ein Objekt, und
+  // unter `feld` steht — wenn ueberhaupt etwas — eine Liste.
+  function mitListe(feld) {
+    return function (daten) {
+      return !!daten && typeof daten === "object" &&
+        (daten[feld] === undefined || Array.isArray(daten[feld]));
+    };
+  }
+
   var standard = merkerBauen(null, null);
 
   global.RezeptMerker = {
     bauen: merkerBauen,
+    mitListe: mitListe,
     lesen: standard.lesen,
     schreiben: standard.schreiben,
     vergessen: standard.vergessen,

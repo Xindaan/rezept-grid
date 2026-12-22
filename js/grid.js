@@ -25,6 +25,14 @@
       zutatNachId.set(z.id, z);
     }
 
+    // Ohne die Meldung verwiese jede Vorstufe still auf die letzte Stufe
+    // dieses Namens (T-0077).
+    var schrittIds = new Set();
+    rezept.schritte.forEach(function (s) {
+      if (schrittIds.has(s.id)) probleme.push('Schritt-ID "' + s.id + '" ist doppelt vergeben.');
+      schrittIds.add(s.id);
+    });
+
     // --- 1. Zeilenreihenfolge = Reihenfolge der Erstverwendung ---------
     var zeilen = [];
     var zeileVonZutat = new Map();
@@ -196,7 +204,7 @@
     // Bei den Maultaschen stand "Fuellung mischen" dadurch neben dem
     // Kneten, obwohl beides die Haende braucht. Sie gehoert in die
     // Ruhezeit des Teigs, und genau das rechnet der Plan aus.
-    var indexNachId = {};
+    var indexNachId = Object.create(null);
     spalten.forEach(function (s, i) { indexNachId[s.schritt.id] = i; });
 
     var plan = global.RezeptZeitmass.plan(

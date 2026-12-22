@@ -247,7 +247,7 @@
   }
 
   function vorstufenIndizes(schritte) {
-    var nachId = {};
+    var nachId = Object.create(null);
     schritte.forEach(function (s, i) { nachId[s.id] = i; });
     return vorstufenIds(schritte).map(function (ids) {
       return ids.map(function (v) { return nachId[v]; })

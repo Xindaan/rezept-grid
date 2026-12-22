@@ -35,28 +35,52 @@
 
   function alleRezepteLaden(protokoll) {
     var prot = protokoll || global.location.protocol;
-    var ausManifest = global.REZEPTE || {};
     var namen = rezeptNamen();
 
     if (fallbackErlaubt(prot)) {
-      return Promise.resolve({
-        rezepte: namen.map(function (id) { return ausManifest[id]; }),
-        ausManifest: []
-      });
+      return Promise.resolve(aussortieren(namen.map(function (id) {
+        return { id: id, rezept: imManifest(id), alt: false };
+      })));
     }
 
     return Promise.all(namen.map(function (id) {
       return rezeptLaden(id, prot).then(
         function (r) { return { id: id, rezept: r, alt: false }; },
-        function () { return { id: id, rezept: ausManifest[id], alt: true }; }
+        function () { return { id: id, rezept: imManifest(id), alt: true }; }
       );
-    })).then(function (teile) {
-      return {
-        rezepte: teile.map(function (t) { return t.rezept; }).filter(Boolean),
-        ausManifest: teile.filter(function (t) { return t.alt; })
-                          .map(function (t) { return t.id; })
-      };
+    })).then(aussortieren);
+  }
+
+  // Ein Rezept, mit dem sich nicht rechnen laesst, darf die anderen nicht
+  // mitreissen (T-0077): bis dahin genuegte ein `tags` als Text, und statt
+  // der Uebersicht stand eine rote Box. Hier ist die eine Stelle, durch
+  // die alle Rezepte von Uebersicht und Einkaufsliste kommen.
+  function aussortieren(teile) {
+    var stand = { rezepte: [], ausManifest: [], kaputt: [] };
+    teile.forEach(function (t) {
+      var gruende = formFehler(t.id, t.rezept);
+      if (gruende.length) { stand.kaputt.push({ id: t.id, gruende: gruende }); return; }
+      stand.rezepte.push(t.rezept);
+      if (t.alt) stand.ausManifest.push(t.id);
     });
+    return stand;
+  }
+
+  // Unter der eigenen id muss auch das eigene Rezept stehen: Karte, Merker
+  // und Einkaufsliste haengen an `rezept.id`, geladen wird ueber den
+  // Dateinamen.
+  function formFehler(id, rezept) {
+    var gruende = global.RezeptSchema.schwereFehler(rezept);
+    if (!gruende.length && rezept.id !== id) {
+      gruende.push('id "' + rezept.id + '" passt nicht zum Dateinamen');
+    }
+    return gruende;
+  }
+
+  // Ohne hasOwnProperty faende `?rezept=constructor` eine Funktion.
+  function imManifest(id) {
+    var alle = global.REZEPTE || {};
+    return Object.prototype.hasOwnProperty.call(alle, id) ? alle[id] : null;
   }
 
   // Der Fallback aufs Manifest ist der file://-Weg, kein Allzweck-Netz
@@ -82,7 +106,7 @@
         return antwort.json();
       })
       .catch(function (fehler) {
-        var eingebettet = (global.REZEPTE || {})[id];
+        var eingebettet = imManifest(id);
         if (eingebettet && fallbackErlaubt(prot)) return eingebettet;
         if (eingebettet) {
           throw new Error('Rezept "' + id + '" konnte nicht geladen werden: ' +
@@ -113,6 +137,8 @@
     ziel.appendChild(box);
   }
 
+  // Gibt das Promise zurueck, damit die Pruefung auf die fertige Seite
+  // warten kann (T-0080).
   function start() {
     var ziel = document.getElementById("rezept");
     var id = rezeptIdErmitteln();
@@ -120,7 +146,7 @@
     // ?einkauf=<id>[:portionen],... zeigt die Einkaufsliste (T-0026).
     var einkauf = new URLSearchParams(global.location.search).get("einkauf");
     if (einkauf) {
-      alleRezepteLaden().then(function (stand) {
+      return alleRezepteLaden().then(function (stand) {
         // Regeln in einkauf.js (T-0075): Portionszahl aus der URL, sonst
         // die gemerkte der Rezeptseite, sonst die Basis; unbekannte ids
         // werden gemeldet statt verschluckt.
@@ -128,7 +154,7 @@
         var aufgeloest = global.RezeptEinkauf.auswahlAufloesen(einkauf, stand.rezepte,
           global.RezeptPortionen.portionsOptionen,
           function (rid) {
-            var g = M ? M.lesen("rezept:" + rid) : null;
+            var g = M ? M.lesen("rezept:" + rid, M.mitListe("abgehakt")) : null;
             return g && typeof g.portionen === "number" ? g.portionen : null;
           });
         var auswahl = aufgeloest.auswahl;
@@ -136,25 +162,36 @@
         // Rezept, das gar nicht gewaehlt wurde, geht niemanden an.
         var gewaehlt = Object.create(null);
         auswahl.forEach(function (a) { gewaehlt[a.rezept.id] = true; });
+        // Ein beschaedigtes Rezept gibt es sehr wohl — es soll nicht als
+        // Tippfehler im Link gemeldet werden.
+        function istKaputt(rid) {
+          return stand.kaputt.some(function (k) { return k.id === rid; });
+        }
         global.RezeptRender.einkaufRendern(auswahl, ziel,
           stand.ausManifest.filter(function (rid) { return gewaehlt[rid]; }),
-          aufgeloest.unbekannt);
+          aufgeloest.unbekannt.filter(function (rid) { return !istKaputt(rid); }),
+          stand.kaputt.filter(function (k) {
+            return aufgeloest.unbekannt.indexOf(k.id) > -1;
+          }));
         document.title = "Einkaufsliste — rezept-grid";
       }).catch(function (fehler) { fehlerZeigen(ziel, fehler); });
-      return;
     }
 
     // Ohne ?rezept= zeigt die App die Uebersicht.
     if (!id) {
-      alleRezepteLaden().then(function (stand) {
-        global.RezeptRender.uebersichtRendern(stand.rezepte, ziel, stand.ausManifest);
+      return alleRezepteLaden().then(function (stand) {
+        global.RezeptRender.uebersichtRendern(stand.rezepte, ziel, stand.ausManifest, stand.kaputt);
         document.title = "Rezepte — rezept-grid";
       }).catch(function (fehler) { fehlerZeigen(ziel, fehler); });
-      return;
     }
 
-    rezeptLaden(id)
+    return rezeptLaden(id)
       .then(function (rezept) {
+        var gruende = formFehler(id, rezept);
+        if (gruende.length) {
+          throw new Error('Die Datei zu "' + id + '" ist beschädigt: ' +
+            gruende.join("; ") + ".");
+        }
         var modell = global.RezeptRender.rezeptRendern(rezept, ziel);
         document.title = rezept.titel + " — rezept-grid";
         // Fuer den Smoke-Test von aussen greifbar.
@@ -170,7 +207,8 @@
   global.RezeptApp = {
     rezeptLaden: rezeptLaden,
     alleRezepteLaden: alleRezepteLaden,
-    fallbackErlaubt: fallbackErlaubt
+    fallbackErlaubt: fallbackErlaubt,
+    start: start
   };
 
   if (document.readyState === "loading") {
