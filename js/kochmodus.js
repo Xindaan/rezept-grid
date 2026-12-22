@@ -330,27 +330,8 @@
     };
   }
 
-  // Alles ab hier braucht das DOM. countdownBauen steht bewusst davor:
-  // die Rechnung ist DOM-frei und muss auch headless pruefbar sein.
-  if (typeof document === "undefined") {
-    global.RezeptKochmodus = {
-      kochSchritteBauen: kochSchritteBauen,
-      zeitFormatieren: zeitFormatieren,
-      countdownBauen: countdownBauen,
-      uhrwerkBauen: uhrwerkBauen,
-      WIEDERHOLEN_MS: WIEDERHOLEN_MS,
-      signalgeberBauen: signalgeberBauen,
-      wachhalterBauen: wachhalterBauen
-    };
-    return;
-  }
-
-  function el(tag, klasse, text) {
-    var n = document.createElement(tag);
-    if (klasse) n.className = klasse;
-    if (text !== undefined && text !== null && text !== "") n.textContent = text;
-    return n;
-  }
+  var D = global.RezeptDom;
+  var el = D.el;
 
   // Baut den Kochmodus fuer ein gerendertes Rezept. `ziel` ist der
   // Container, in dem das Grid steht.
@@ -540,7 +521,11 @@
       felder.titel.textContent = schritt.titel;
       felder.anweisung.textContent = schritt.anweisung || "";
 
-      felder.ruhe.hidden = !schritt.unbeaufsichtigt;
+      var angaben = D.stufenAngaben(schritt);
+      felder.temperatur.textContent = angaben.temperatur;
+      felder.temperatur.hidden = !angaben.temperatur;
+      felder.ruhe.textContent = angaben.allein;
+      felder.ruhe.hidden = !angaben.allein;
       felder.zurueck.disabled = aktiv === 0;
       felder.weiter.disabled = aktiv === stufen.length - 1;
       timerZeichnen();
@@ -582,7 +567,7 @@
       if (!zielKnoten) return;
       zielKnoten.scrollIntoView({
         block: zielKnoten.classList.contains("zutat") ? "nearest" : "start",
-        behavior: global.RezeptDom.bildlauf()
+        behavior: D.bildlauf()
       });
     }
 
@@ -627,10 +612,12 @@
       felder.zaehler = el("span", "koch-zaehler");
       felder.titel = el("strong", "koch-titel");
       felder.anweisung = el("p", "koch-anweisung");
-      felder.ruhe = el("span", "koch-ruhe", "läuft von allein");
+      felder.ruhe = el("span", "koch-ruhe");
+      felder.temperatur = el("span", "koch-temperatur");
       var kopfzeile = el("div", "koch-kopfzeile");
       kopfzeile.appendChild(felder.zaehler);
       kopfzeile.appendChild(felder.titel);
+      kopfzeile.appendChild(felder.temperatur);
       kopfzeile.appendChild(felder.ruhe);
       text.appendChild(kopfzeile);
       text.appendChild(felder.anweisung);

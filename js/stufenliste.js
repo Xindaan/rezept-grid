@@ -113,26 +113,8 @@
     return Math.min(tiefe, MAX_EBENEN) * EINZUG_PX;
   }
 
-  var rechnung = {
-    tiefen: tiefen,
-    ruhefenster: ruhefenster,
-    gabeln: gabeln,
-    einzug: einzug,
-    EINZUG_PX: EINZUG_PX,
-    MAX_EBENEN: MAX_EBENEN
-  };
-
-  if (typeof document === "undefined") {
-    global.RezeptStufenliste = rechnung;
-    return;
-  }
-
-  function el(tag, klasse, text) {
-    var n = document.createElement(tag);
-    if (klasse) n.className = klasse;
-    if (text !== undefined && text !== null && text !== "") n.textContent = text;
-    return n;
-  }
+  var D = global.RezeptDom;
+  var el = D.el;
 
   function minuten(sekunden) {
     return Math.round((sekunden || 0) / 60);
@@ -170,48 +152,16 @@
   }
 
   function zutatZeileBauen(zeile, r, faktor) {
-    var P = global.RezeptPortionen;
     var zutat = zeile.zutat;
-
     var box = el("div", "stufe-zutat");
-
-    var mengeText = P.mengeFormatieren(zutat, faktor);
-    var menge = el("span", "menge" + (mengeText ? "" : " menge-leer"), mengeText);
-    // Dieselben Marker wie in der Tabelle: der Portionswechsel und der
-    // Kochmodus finden beide Ansichten ueber sie.
-    menge.dataset.zutat = zutat.id;
-    menge.dataset.zeile = r;
-    var fest = zutat.skalieren === false && zutat.menge !== null;
-    if (fest) {
-      menge.classList.add("menge-fix");
-      menge.title = "wird nicht mit den Portionen skaliert";
-    }
-    box.appendChild(menge);
-
-    var name = el("span", "zutat");
-    name.dataset.zeile = r;
-    name.appendChild(el("span", "zutat-name", zutat.name));
-    // Die Leerzeichen gehoeren in den Text, nicht in die CSS-Marge
-    // (T-0042). Ohne sie kopiert man "WasserFIXzum Kochen" — die drei
-    // Spannen sind inline, und was der Browser dazwischen zeichnet,
-    // landet nicht in der Zwischenablage. Im Browser nachgemessen:
-    // die Zeilenhoehe aendert sich dadurch nicht.
-    if (fest) {
-      name.appendChild(document.createTextNode(" "));
-      name.appendChild(el("span", "marke-fix", "fix"));
-    }
-    if (zutat.notiz) {
-      name.appendChild(document.createTextNode(" "));
-      name.appendChild(el("span", "zutat-notiz", zutat.notiz));
-    }
-    box.appendChild(name);
-
-    global.RezeptRender.abhakenVerdrahten(menge, name);
+    var paar = D.zutatPaarBauen("span", zutat, r, global.RezeptPortionen.mengeFormatieren(zutat, faktor));
+    box.appendChild(paar.menge);
+    box.appendChild(paar.name);
+    global.RezeptRender.abhakenVerdrahten(paar.menge, paar.name);
     return box;
   }
 
   function stufeBauen(modell, i, werte, portionen) {
-    var G = global.RezeptGrid;
     var spalte = modell.spalten[i];
     var schritt = spalte.schritt;
     var tiefe = werte.tiefen[i];
@@ -228,19 +178,15 @@
     // vorlesen lassen kann — dort ist diese Liste die Hauptansicht.
     kopf.appendChild(el("h2", "schritt-titel", schritt.titel));
 
-    var dauer = G.dauerFormatieren(schritt.dauer_s);
+    var angaben = D.stufenAngaben(schritt);
     var ab = "ab " + minuten(spalte.start) + " Min";
-    kopf.appendChild(el("span", "schritt-dauer", dauer ? dauer + " · " + ab : ab));
-    if (schritt.temperatur_c) {
-      kopf.appendChild(el("span", "schritt-temperatur", schritt.temperatur_c + " °C"));
-    }
+    kopf.appendChild(el("span", "schritt-dauer", angaben.dauer ? angaben.dauer + " · " + ab : ab));
+    if (angaben.temperatur) kopf.appendChild(el("span", "schritt-temperatur", angaben.temperatur));
     stufe.appendChild(kopf);
 
     var marken = el("div", "stufe-marken");
 
-    if (schritt.unbeaufsichtigt) {
-      marken.appendChild(el("span", "stufen-marke", "⧗ läuft von allein"));
-    }
+    if (angaben.allein) marken.appendChild(el("span", "stufen-marke", "⧗ " + angaben.allein));
     if (werte.ruhefenster[i]) {
       marken.appendChild(el("span", "stufen-marke",
         "⧗ läuft während »" + werte.ruhefenster[i] + "«"));
@@ -311,10 +257,10 @@
   }
 
   global.RezeptStufenliste = {
-    tiefen: rechnung.tiefen,
-    ruhefenster: rechnung.ruhefenster,
-    gabeln: rechnung.gabeln,
-    einzug: rechnung.einzug,
+    tiefen: tiefen,
+    ruhefenster: ruhefenster,
+    gabeln: gabeln,
+    einzug: einzug,
     EINZUG_PX: EINZUG_PX,
     MAX_EBENEN: MAX_EBENEN,
     stufenlisteBauen: stufenlisteBauen

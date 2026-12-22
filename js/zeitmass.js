@@ -78,19 +78,18 @@
     return Math.ceil(Math.max(ausZeitmass, ausUntergrenze));
   }
 
-  // Liefert { zutaten: [a,b], stufen: [...], gedeckelt: [bool], roh: [...] }
-  // Alle Werte als Anteil der Tabellenbreite (0..1).
+  // Liefert { zutaten: [a,b], mengePx, stufen, achsenanteil, gekuerzt }.
+  // `zutaten` und `stufen` sind Anteile der Tabellenbreite (0..1).
   function spaltenbreiten(dauern, tabelleBreitePx) {
     var n = dauern.length;
     // Dasselbe Format wie unten, auch ohne Stufen (T-0074): render.js liest
-    // zutatenPx, und ein Rezept ohne darstellbare Stufe stuerzte sonst in
+    // mengePx, und ein Rezept ohne darstellbare Stufe stuerzte sonst in
     // breitenAnwenden ab, statt seine Problembox zu zeigen.
     if (!n) {
       return {
         zutaten: ZUTATEN.slice(),
-        zutatenPx: [Math.max(ZUTATEN[0] * MIN_PX, ZUTATEN_MIN_PX[0]),
-                    Math.max(ZUTATEN[1] * MIN_PX, ZUTATEN_MIN_PX[1])],
-        stufen: [], achsenanteil: [], gedeckelt: [], gekuerzt: [], zeitanteil: [], roh: []
+        mengePx: ZUTATEN_MIN_PX[0],
+        stufen: [], achsenanteil: [], gekuerzt: []
       };
     }
 
@@ -105,11 +104,6 @@
     // Browser gemessen). Deshalb steht die Untergrenze dort und nicht
     // hier: sie darf das Desktop-Bild nicht anfassen.
     var stufenPx = breite * (1 - ZUTATEN[0] - ZUTATEN[1]);
-    var zutatenPx = [
-      Math.max(ZUTATEN[0] * breite, ZUTATEN_MIN_PX[0]),
-      Math.max(ZUTATEN[1] * breite, ZUTATEN_MIN_PX[1])
-    ];
-
     var minPx = MIN_PX;
 
     // Der Deckel schuetzt die kurzen Stufen davor, von einer langen
@@ -128,7 +122,6 @@
       if (summe === 0) return minPx + frei / n;
       return minPx + frei * ((d || 0) / summe);
     });
-    var roh = px.slice();
 
     // Deckeln und den Ueberschuss auf die ungedeckelten verteilen.
     // Mehrere Runden, weil das Verteilen neue Ueberschreitungen erzeugen kann.
@@ -180,18 +173,15 @@
     });
 
     return {
-      // Nominale Anteile — render.js schreibt sie als max(Anteil, Grenze)
-      // ins CSS, damit auf breiten Schirmen wieder der Anteil zaehlt.
+      // Nominale Anteile; auf schmalen Schirmen setzt stil.css die
+      // Untergrenzen ZUTATEN_MIN_PX dagegen (T-0039).
       zutaten: ZUTATEN.slice(),
-      // Und die tatsaechlichen Pixel an der Mindestbreite, fuer den
-      // sticky-Versatz der Zutatenspalte.
-      zutatenPx: zutatenPx,
+      // Breite der Mengenspalte an der Mindestbreite: der sticky-Versatz
+      // der Zutatenspalte.
+      mengePx: Math.max(ZUTATEN[0] * breite, ZUTATEN_MIN_PX[0]),
       stufen: anteile,
       achsenanteil: achsenanteil, // Anteil an der Stufenflaeche, fuer den Vermerk
-      gedeckelt: gedeckelt,     // interne Deckelung, fuer Pruefungen
-      gekuerzt: gekuerzt,       // sichtbarer Vermerk
-      zeitanteil: zeitanteil,
-      roh: roh.map(function (p) { return p / breite; })
+      gekuerzt: gekuerzt        // sichtbarer Vermerk
     };
   }
 

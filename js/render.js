@@ -1,5 +1,6 @@
-// render.js — Grid-Modell -> DOM. Kennt kein Rezept-Schema ausser ueber
-// das Modell aus grid.js.
+// render.js — Uebersicht, Einzelrezept und Einkaufsliste als DOM. Die
+// Tabelle kommt aus dem Modell von grid.js; Titel, Hinweise und Quelle
+// liest render.js direkt aus dem Rezept (docs/schema.md).
 
 (function (global) {
   "use strict";
@@ -7,6 +8,8 @@
   var G = global.RezeptGrid;
   var P = global.RezeptPortionen;
   var M = global.RezeptMerker;
+  var D = global.RezeptDom;
+  var el = D.el;
 
   // Was das gerade gezeigte Rezept sichern soll (T-0064). Eine
   // Modulvariable, weil `abhakenVerdrahten` von zwei Erzeugern benutzt
@@ -14,13 +17,6 @@
   // kennt. Zulaessig ist das, weil pro Seite genau ein Rezept steht;
   // `rezeptRendern` setzt sie und die Uebersicht loescht sie wieder.
   var sichernNachHaken = null;
-
-  function el(tag, klasse, text) {
-    var n = document.createElement(tag);
-    if (klasse) n.className = klasse;
-    if (text !== undefined && text !== null && text !== "") n.textContent = text;
-    return n;
-  }
 
   // Baut die Chu-Tabelle. Links zwei Spalten (Menge, Zutat), rechts eine
   // Spalte je Schritt mit rowspan ueber seinen Zeilenblock.
@@ -63,40 +59,10 @@
       var zutat = zeile.zutat;
 
       var mengeText = P.mengeFormatieren(zutat, faktor);
-      var tdMenge = el("td", "menge" + (mengeText ? "" : " menge-leer"), mengeText);
-      // Marker fuer die spaetere Aktualisierung beim Portionswechsel.
-      tdMenge.dataset.zutat = zutat.id;
-      // Zeilenindex fuer die Hervorhebung im Kochmodus (T-0004).
-      tdMenge.dataset.zeile = r;
-      if (zutat.skalieren === false && zutat.menge !== null) {
-        tdMenge.classList.add("menge-fix");
-        tdMenge.title = "wird nicht mit den Portionen skaliert";
-      }
-      zeile.festeMenge = zutat.skalieren === false && zutat.menge !== null;
-      tr.appendChild(tdMenge);
-
-      var tdZutat = el("td", "zutat");
-      tdZutat.dataset.zeile = r;
-      tdZutat.appendChild(el("span", "zutat-name", zutat.name));
-      // Zweiter Traeger neben der gedaempften Schrift: eine sichtbare
-      // Marke. Wer Farbunterschiede nicht wahrnimmt, sieht sonst nicht,
-      // dass diese Menge beim Portionswechsel stehen bleibt.
-      // Trennzeichen als echter Text, dieselbe Begruendung wie in der
-      // Stufenliste (T-0042): die Marke ist inline-block, ohne Leerzeichen
-      // kopiert man "Salzfix". Die Notiz ist hier ein Block und braeuchte
-      // es nicht — sie bekommt es trotzdem, damit beide Erzeuger dieselbe
-      // Regel befolgen und der naechste Umbau sie nicht auseinanderlaufen
-      // laesst. Vor einem Block faellt das Leerzeichen ohnehin weg.
-      if (zeile.festeMenge) {
-        tdZutat.appendChild(document.createTextNode(" "));
-        tdZutat.appendChild(el("span", "marke-fix", "fix"));
-      }
-      if (zutat.notiz) {
-        tdZutat.appendChild(document.createTextNode(" "));
-        tdZutat.appendChild(el("span", "zutat-notiz", zutat.notiz));
-      }
-      abhakenVerdrahten(tdMenge, tdZutat);
-      tr.appendChild(tdZutat);
+      var paar = D.zutatPaarBauen("td", zutat, r, mengeText);
+      abhakenVerdrahten(paar.menge, paar.name);
+      tr.appendChild(paar.menge);
+      tr.appendChild(paar.name);
 
       gruppen.forEach(function (stufen, c) {
         var beginnt = null, verdeckt = false;
@@ -280,7 +246,7 @@
     // Die tatsaechliche Breite, nicht der nominale Anteil: auf schmalen
     // Geraeten steht die Mengenspalte auf ihrer Pixelgrenze, und ein
     // Versatz aus dem Anteil wuerde die Zutatenspalte darueberschieben.
-    tabelle.style.setProperty("--zutat-links", Math.round(mass.zutatenPx[0]) / 16 + "rem");
+    tabelle.style.setProperty("--zutat-links", Math.round(mass.mengePx) / 16 + "rem");
 
     // Nominale Anteile wie bisher. Die Pixeluntergrenze der beiden
     // Zutatenspalten setzt stil.css nur fuer schmale Schirme (T-0039) —
@@ -384,12 +350,9 @@
     td.title = schritt.anweisung || "";
     td.dataset.schritt = schritt.id;
 
-    var dauer = G.dauerFormatieren(schritt.dauer_s);
-    var teile = [schritt.titel];
-    if (dauer) teile.push(dauer);
-    if (schritt.temperatur_c) teile.push(schritt.temperatur_c + " °C");
-    if (schritt.unbeaufsichtigt) teile.push("läuft von allein");
-    if (parallel) teile.push("nebenher möglich");
+    var angaben = D.stufenAngaben(schritt);
+    var teile = [schritt.titel, angaben.dauer, angaben.temperatur, angaben.allein,
+                 parallel ? "nebenher möglich" : ""].filter(Boolean);
 
     // Ohne Anweisung gibt es nichts anzuspringen — dann bleibt die Zelle
     // eine reine Zelle und bekommt keinen Knopf, den man ins Leere
@@ -404,14 +367,10 @@
     }
 
     inhalt.appendChild(el("span", "schritt-titel", schritt.titel));
-    if (dauer) inhalt.appendChild(el("span", "schritt-dauer", dauer));
-    if (schritt.temperatur_c) {
-      inhalt.appendChild(el("span", "schritt-temperatur", schritt.temperatur_c + " °C"));
-    }
+    if (angaben.dauer) inhalt.appendChild(el("span", "schritt-dauer", angaben.dauer));
+    if (angaben.temperatur) inhalt.appendChild(el("span", "schritt-temperatur", angaben.temperatur));
     // Wartezeit wird nicht nur eingefaerbt, sondern benannt.
-    if (schritt.unbeaufsichtigt) {
-      inhalt.appendChild(el("span", "stufen-marke", "⧗ läuft von allein"));
-    }
+    if (angaben.allein) inhalt.appendChild(el("span", "stufen-marke", "⧗ " + angaben.allein));
     // Und eine Stufe, die nebenher laeuft, sagt es auch — sonst liest man
     // die Tabelle als Reihenfolge, obwohl sie hier Gleichzeitigkeit meint.
     if (parallel) {
@@ -455,6 +414,25 @@
     return wahl;
   }
 
+  // Ende des Einpersonen-Plans aus einem gerechneten Modell (T-0070).
+  //
+  // Steht als eigene Funktion da, weil ZWEI Stellen die Gesamtzeit
+  // zeigen: der Kennzahlenstreifen im Rezeptkopf und die Karte in der
+  // Uebersicht. Die Karte las bis T-0070 stattdessen `zeit_gesamt_s`
+  // aus der Datei — dieselbe Zahl, solange sie sich decken, und ein
+  // Widerspruch, sobald ein Rezept den erlaubten 10-%-Puffer nutzt
+  // (Karte "1 Std", Kopf "55 Min"). Genau die Fehlerklasse aus T-0053,
+  // eine Ebene hoeher: zwei Quellen fuer eine Aussage.
+  //
+  // Jetzt ist es eine Rechnung an einer Stelle. Dass beide dasselbe
+  // zeigen, ist damit keine Zusage mehr, die jemand einhalten muss,
+  // sondern eine Eigenschaft des Codes.
+  function planende(modell) {
+    var ende = 0;
+    modell.spalten.forEach(function (s) { if (s.ende > ende) ende = s.ende; });
+    return ende;
+  }
+
   // Drei Kennzahlen: was man selbst am Topf steht, was von allein laeuft,
   // und was das zusammen bedeutet.
   //
@@ -481,25 +459,6 @@
   // Die Felder zeit_aktiv_s und zeit_gesamt_s bleiben im Schema: sie sind
   // die ANGABE des Autors, und pruefe-grid.js haelt sie gegen den Plan.
   // Genau so sind T-0046 und T-0053 gefunden worden.
-  // Ende des Einpersonen-Plans aus einem gerechneten Modell (T-0070).
-  //
-  // Steht als eigene Funktion da, weil ZWEI Stellen die Gesamtzeit
-  // zeigen: der Kennzahlenstreifen im Rezeptkopf und die Karte in der
-  // Uebersicht. Die Karte las bis T-0070 stattdessen `zeit_gesamt_s`
-  // aus der Datei — dieselbe Zahl, solange sie sich decken, und ein
-  // Widerspruch, sobald ein Rezept den erlaubten 10-%-Puffer nutzt
-  // (Karte "1 Std", Kopf "55 Min"). Genau die Fehlerklasse aus T-0053,
-  // eine Ebene hoeher: zwei Quellen fuer eine Aussage.
-  //
-  // Jetzt ist es eine Rechnung an einer Stelle. Dass beide dasselbe
-  // zeigen, ist damit keine Zusage mehr, die jemand einhalten muss,
-  // sondern eine Eigenschaft des Codes.
-  function planende(modell) {
-    var ende = 0;
-    modell.spalten.forEach(function (s) { if (s.ende > ende) ende = s.ende; });
-    return ende;
-  }
-
   function kennzahlenBauen(rezept, modell) {
     var Z = global.RezeptZeitmass;
     var dauern = modell.spalten.map(function (s) { return s.schritt.dauer_s; });
@@ -518,7 +477,7 @@
     // ruht, mischt man die Fuellung — diese Zeit ist nicht frei. Frei
     // bleibt die Gesamtdauer minus der eigenen Arbeit.
     var arbeit = Z.arbeitszeit(dauern, unbeauf);
-    var ohneZutun = Math.max(0, gesamt - arbeit);
+    var ohneZutun = Z.freieZeit(dauern, vorstufen, unbeauf);
 
     var streifen = el("div", "kennzahlen");
     [
@@ -711,24 +670,6 @@
     });
   }
 
-  // Zutaten abhaken (T-0005), fuer Mise en place: ein Klick auf die Zeile
-  // streicht sie durch. Der Zustand lebt nur in der Sitzung — beim Kochen
-  // will man den Haken von gestern nicht wiedersehen.
-  //
-  // Die Zutatenzelle wird dafuer bedienbar gemacht statt einer eigenen
-  // Kontrollkaestchen-Spalte: eine dritte Spalte kostet Breite, die im
-  // Zeitmass fehlt, und die ganze Zeile ist das groessere Ziel fuer
-  // fettige Finger.
-  // Abgehakt oder nicht ist ein ZUSTAND, kein Knopfdruck — deshalb
-  // `checkbox` und `aria-checked` statt `button` und `aria-pressed`
-  // (T-0060). Vorgelesen wird daraus "Kontrollkaestchen, nicht
-  // angekreuzt", und das ist genau, was die Zeile tut.
-  //
-  // Die Rolle sitzt weiter auf der Zutatenzelle und nicht auf einem
-  // eigenen Kaestchen: eine dritte Spalte kostet Breite, die im Zeitmass
-  // fehlt (siehe unten). Dass die Zelle damit ihre Rasterrolle abgibt,
-  // ist der bewusst gezahlte Preis — anders als bei der Stufenzelle gibt
-  // es hier keine Angabe, die dabei verlorenginge.
   // Setzt den Haken-Zustand auf einer Menge von Zellen. `aria-checked`
   // geht mit, sonst stimmt die Anzeige fuer Hilfsmittel nicht mehr.
   function markieren(zellen, an) {
@@ -745,6 +686,23 @@
     markieren(wurzel.querySelectorAll('[data-zeile="' + r + '"]'), an);
   }
 
+  // Zutaten abhaken (T-0005), fuer Mise en place: ein Klick auf die Zeile
+  // streicht sie durch. merker.js haelt den Haken 24 Stunden (T-0064).
+  //
+  // Die Zutatenzelle wird dafuer bedienbar gemacht statt einer eigenen
+  // Kontrollkaestchen-Spalte: eine dritte Spalte kostet Breite, die im
+  // Zeitmass fehlt, und die ganze Zeile ist das groessere Ziel fuer
+  // fettige Finger.
+  // Abgehakt oder nicht ist ein ZUSTAND, kein Knopfdruck — deshalb
+  // `checkbox` und `aria-checked` statt `button` und `aria-pressed`
+  // (T-0060). Vorgelesen wird daraus "Kontrollkaestchen, nicht
+  // angekreuzt", und das ist genau, was die Zeile tut.
+  //
+  // Die Rolle sitzt weiter auf der Zutatenzelle und nicht auf einem
+  // eigenen Kaestchen: eine dritte Spalte kostet Breite, die im Zeitmass
+  // fehlt. Dass die Zelle damit ihre Rasterrolle abgibt,
+  // ist der bewusst gezahlte Preis — anders als bei der Stufenzelle gibt
+  // es hier keine Angabe, die dabei verlorenginge.
   function abhakenVerdrahten(tdMenge, tdZutat) {
     tdZutat.setAttribute("role", "checkbox");
     tdZutat.tabIndex = 0;
@@ -1345,9 +1303,9 @@
     // Modell wie die Tabelle (T-0040). Welche von beiden sichtbar ist,
     // entscheidet stil.css — deshalb stehen beide im DOM und es gibt
     // keinen resize-Handler.
-    if (global.RezeptStufenliste && global.RezeptStufenliste.stufenlisteBauen) {
-      ziel.appendChild(global.RezeptStufenliste.stufenlisteBauen(modell, portionen));
-    }
+    // Kein "falls vorhanden" (T-0085): unter 600 px ist sie die einzige
+    // Ansicht. Fehlt das Modul, meldet es app.js beim Start.
+    ziel.appendChild(global.RezeptStufenliste.stufenlisteBauen(modell, portionen));
 
     var anhang = anhangBauen(rezept);
     if (anhang) ziel.appendChild(anhang);

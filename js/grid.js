@@ -238,15 +238,11 @@
         if (letzterStart !== null && s.start > letzterStart) minSpalte = belegung.length;
         letzterStart = s.start;
 
-        // Redundant, solange jede Stufe positive Dauer hat — aber eine
-        // Stufe ohne Dauer beginnt zeitgleich mit ihrer Vorstufe und
-        // duerfte sonst links von ihr landen.
+        // Rechts der eigenen Vorstufen landet eine Stufe damit immer,
+        // auch wenn beide ohne Dauer zeitgleich beginnen: ihr Zeilenblock
+        // enthaelt den jeder Vorstufe, und die Ueberschneidung rueckt sie
+        // weiter.
         var c = minSpalte;
-        s.vorstufen.forEach(function (vid) {
-          var vor = spalten[indexNachId[vid]];
-          if (vor && vor.spalte !== undefined) c = Math.max(c, vor.spalte + 1);
-        });
-
         while (belegung[c] && belegung[c].some(function (b) {
           return !(s.bis < b.von || s.von > b.bis);
         })) c++;

@@ -15,7 +15,7 @@ Zum Entwickeln besser über einen lokalen Server, weil Browser `fetch` auf
 lokale Dateien blockieren (siehe [Architektur](#architektur)):
 
 ```bash
-python3 -m http.server 8412
+python3 -m http.server 8412 --bind 127.0.0.1
 ```
 
 Dann http://localhost:8412 aufrufen.
@@ -42,7 +42,15 @@ Dann http://localhost:8412 aufrufen.
 - **Kochmodus**: nimmt alles zurück, was gerade nicht dran ist, und zeigt
   je Stufe die **neu** dazukommenden Zutaten, die Anweisung und einen
   Countdown. Navigation per Knopf, Pfeiltasten (ohne Umschalt-, Alt-,
-  Strg- oder Befehlstaste) oder Escape zum Beenden.
+  Strg- oder Befehlstaste) oder Escape zum Beenden. Läuft ein Countdown
+  ab, gibt es einen Ton und, wo das Gerät es kann, Vibration; die Meldung
+  bleibt stehen, bis du sie quittierst. Der Bildschirm bleibt so lange an
+  (nur über https).
+- **Gedächtnis**: Haken, Portionszahl, Auswahl und ein laufender Kochmodus
+  überstehen das Neuladen und verfallen nach 24 Stunden. Alles bleibt im
+  Browser dieses Geräts; die Websitedaten zu löschen löscht auch das.
+- **Drucken**: Der Druck des Browsers zeigt immer die Tabelle, hell und ohne
+  Bedienelemente, mit der gewählten Portionszahl.
 
 ## Ein Rezept hinzufügen
 
@@ -116,13 +124,13 @@ Das Gerät hat gerade kein Netz. Die App zeigt die Rezepte aus
 Seite selbst noch im Zwischenspeicher hat; einen echten Offline-Betrieb
 gibt es nicht.
 
-**Rote Box "Rezept konnte nicht geladen werden" mit einer HTTP- oder
-Syntax-Meldung.**
+**Rote Box "Rezept konnte nicht geladen werden", Text "lässt sich gerade
+nicht laden".**
 Über einen Server (`http://`) holt die App die JSON-Datei direkt. Schlägt
 das fehl — Datei weg, HTTP-Fehler, Komma zu viel im JSON — zeigt sie den
 Fehler, statt hinter Deinem Rücken die ältere Fassung aus
-`rezepte/manifest.js` einzusetzen (T-0047). Die Meldung nennt die
-Ursache; nach dem Beheben `node tools/build-manifest.js` nachziehen.
+`rezepte/manifest.js` einzusetzen (T-0047). Die Ursache steht in der
+Konsole des Browsers; nach dem Beheben `node tools/build-manifest.js` nachziehen.
 Per Doppelklick (`file://`) ist das Manifest der reguläre Ladeweg, dort
 springt es weiterhin ein.
 
@@ -166,6 +174,11 @@ Steuerdateien: `TASK.md` (Backlog), `STATE.md` (Stand + nächste Schritte).
 
 ## Architektur
 
+- `js/dom.js` — Bausteine, die mehrere Ansichten teilen: Zutatenzeile,
+  Angaben zu einer Stufe, Bildlauf.
+- `js/merker.js` — Haken, Portionszahl, Auswahl und Kochstand im
+  `localStorage`, mit Verfall nach 24 Stunden. Ohne Speicher läuft die App
+  weiter, nur ohne Gedächtnis.
 - `js/zeitmass.js` — der Ablaufplan für **eine** Person und die
   Spaltenbreiten daraus. Zwei beaufsichtigte Stufen laufen nie
   gleichzeitig; dran ist, was am frühesten anfangen kann, und unter

@@ -188,11 +188,24 @@
     ziel.insertBefore(p, ziel.firstChild);
   }
 
+  // Ohne diese Module fehlt ein Teil der Seite, und zwar still: am Telefon
+  // stand ohne stufenliste.js keine einzige Stufe da (T-0085). merker.js
+  // steht nicht in der Liste, ohne Gedaechtnis laeuft alles andere weiter.
+  var PFLICHT = ["RezeptDom", "RezeptZeitmass", "RezeptGrid", "RezeptPortionen", "RezeptSchema",
+                 "RezeptEinkauf", "RezeptKochmodus", "RezeptStufenliste", "RezeptRender"];
+
   // Gibt das Promise zurueck, damit die Pruefung auf die fertige Seite
   // warten kann (T-0080).
   function start() {
     var ziel = document.getElementById("rezept");
     var id = rezeptIdErmitteln();
+
+    var fehlend = PFLICHT.filter(function (name) { return !global[name]; });
+    if (fehlend.length) {
+      fehlerZeigen(ziel, meldung("Nicht geladen: " + fehlend.join(", "),
+        "Die Seite ist nur zum Teil angekommen. Bitte neu laden."));
+      return Promise.resolve();
+    }
 
     // ?einkauf=<id>[:portionen],... zeigt die Einkaufsliste (T-0026).
     var einkauf = new URLSearchParams(global.location.search).get("einkauf");

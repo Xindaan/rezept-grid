@@ -28,18 +28,6 @@ nachstellen.
 
 ## Backlog
 
-- **T-0085** **Wartbarkeit und Doku-Stand.** `el()` dreimal byte-gleich;
-  Zutatenzeile und Stufenmarken in Tabelle und Stufenliste getrennt
-  gebaut; render.js mit fuenf Zustaendigkeiten; sechs von sechzehn
-  geprueften Kommentaren veraltet (render.js:657 "Zustand lebt nur in der
-  Sitzung" ist seit T-0064 falsch); README kennt Merker, Alarm und Druck
-  nicht; uebergabe-zeitmass.md behauptet einen Stand vor T-0066;
-  Pixelgrenzen der Zutatenspalten in JS und CSS doppelt; toter Code
-  (`zutatenPx[1]`, `gedeckelt`, Vorstufen-Waechter grid.js:166).
-  Skalierung auf 50-100 Rezepte: Manifest auf jeder Seite, keine Suche.
-  Befunde architektur-1/-6/-8 bis -14, mutation-25, planer-10,
-  a11y-css-22.
-
 - **T-0091** **Vorlage: Vorraete auf der Einkaufsliste.** Bei allen fuenf
   Rezepten sind 13 von 34 Zeilen Salz, Zucker, Pfeffer, Wasser und
   Kochfett.
@@ -64,6 +52,14 @@ nachstellen.
   Tabelle". Empfehlung: (c) — aendert keine gelernte Geste und braucht
   keinen Platz in den schmalen Zellen.
 
+- **T-0094** **Vorlage: Uebersicht bei vielen Rezepten.** Es gibt keine
+  Suche, und jede Seite laedt das Manifest mit allen Rezepten (heute
+  23 KB, bei 100 Rezepten rund 470 KB; architektur-12). Optionen: (a)
+  Suchfeld ueber Titel, Untertitel und Tags; (b) dazu Manifest nur mit
+  Namen und Titeln, Volldaten nur per Doppelklick; (c) warten.
+  Empfehlung: (c) bis etwa 25 Rezepte, dann (a) und (b) zusammen — bei
+  fuenf Karten sieht man alle auf einen Blick.
+
 - **T-0089** **Echter Offline-Betrieb (Vorlage, wartet auf Entscheidung).**
   Frage: soll die App auch ohne Netz starten? T-0086 hilft nur, solange
   der Browser die Seite noch im Zwischenspeicher hat. Optionen: (a) so
@@ -87,6 +83,20 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0085** (2026-12-22) **Wartbarkeit und Doku-Stand.** `el()`,
+  Zutatenzeile und Stufenangaben stehen einmal in `js/dom.js` statt je
+  Ansicht; die Kochleiste zeigt dadurch auch die Temperatur. Fehlt ein
+  Skript, meldet die Seite es, statt am Telefon ohne Stufen dazustehen.
+  Die Pruefung haelt die Spaltenbreiten aus stil.css gegen zeitmass.js.
+  Toter Code raus (`gedeckelt`, `roh`, `zeitanteil`, `zutatenPx[1]`,
+  Vorstufen-Regel in grid.js, Ausstiege ohne DOM, `--radius-tafel`),
+  veraltete Kommentare berichtigt, README um Gedaechtnis, Alarm, Druck
+  und Module ergaenzt. Beleg fuer gleiches Verhalten: alter und neuer
+  Stand bauen fuer alle fuenf Rezepte und 6000 Zufallsplaene dasselbe.
+  Nicht zerlegt: render.js (architektur-14) — der Bericht raet selbst,
+  nur zu schneiden, wenn dort ohnehin gebaut wird. Offen als Vorlage:
+  T-0094 (Suche, Manifest). 450 -> 455, 10 Negativproben je rot.
 
 - **T-0082** (2026-12-22) **Lesbarkeit und Verstaendnis.** Aufklappbare
   Lesehilfe ueber dem Rezept, je Ansicht mit eigenem Absatz; "neuer Teil"

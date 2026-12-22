@@ -653,6 +653,19 @@ pruefe("Zeitmass: Stufe ohne Dauer ueberholt keine mit Dauer",
 pruefe("Zeitmass: Mindestbreite steigt mit der Stufenzahl",
   [Z.noetigeBreite(3) < Z.noetigeBreite(6), Z.noetigeBreite(6) < Z.noetigeBreite(12)], [true, true]);
 
+// Ohne Dauer beginnt eine Stufe zeitgleich mit ihrer Vorstufe. Sie darf
+// trotzdem nicht in deren Spalte landen — beide laegen uebereinander. Eine
+// Stufe mit fremden Zeilen darf es (T-0085).
+pruefe("Spalten: zeitgleich beginnende Stufen teilen die Spalte nur ohne gemeinsame Zeilen",
+  G.gridModellBauen({ id: "r", titel: "r", portionen: 1,
+    zutaten: ["a", "b", "c"].map(function (z) { return { id: z, name: z, menge: 1, einheit: "g" }; }),
+    schritte: [
+      { id: "s1", titel: "1", zutaten: ["a"], vorstufen: [], dauer_s: null, anweisung: "x" },
+      { id: "s2", titel: "2", zutaten: ["b"], vorstufen: ["s1"], dauer_s: 600, unbeaufsichtigt: true, anweisung: "x" },
+      { id: "s3", titel: "3", zutaten: ["c"], vorstufen: [], dauer_s: 300, anweisung: "x" }
+    ] }).spalten.map(function (s) { return [s.schritt.id, s.start, s.spalte]; }),
+  [["s1", 0, 0], ["s2", 0, 1], ["s3", 0, 0]]);
+
 // --- Untergrenze der Zutatenspalten (T-0039) --------------------------
 // Der Fehler war, dass es sie nur fuer die Stufenspalten gab. Anteile
 // sind geraeteblind: 6 % von 493 px sind 30, "400 g" braucht 48.
@@ -1496,7 +1509,7 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
   pruefe("Breiten/DOM: der sticky-Versatz steht als CSS-Variable",
     pk.tabelle.style["--zutat-links"],
     Math.round(Z.spaltenbreiten(
-      [0], Z.noetigeBreite(pk.modell.spaltenAnzahl)).zutatenPx[0]) / 16 + "rem");
+      [0], Z.noetigeBreite(pk.modell.spaltenAnzahl)).mengePx) / 16 + "rem");
 
   // Und ein zweites Rezept mit anderer Stufenzahl, damit nicht eine
   // zufaellig passende Konstante durchgeht.
@@ -2339,6 +2352,41 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
     [stufen.length, stufen.filter(function (k) { return k.tagName !== "H2"; }).length],
     [sp.modell.rezept.schritte.length, 0]);
 
+  // Dieselbe Angabe in jeder Ansicht (T-0085): Tabelle, Stufenliste und
+  // Kochleiste nehmen sie aus js/dom.js.
+  var pk = bauen("pfannkuchen");
+  function angabe(wurzel, auswahl) {
+    return wurzel.querySelectorAll(auswahl).map(function (k) { return k.textContent; });
+  }
+  var pkKoch = K.kochmodusBauen(pk.modell, pk.ziel), grad = [];
+  pkKoch.starten();
+  var leiste = document.body.querySelector(".koch-leiste");
+  pk.modell.spalten.forEach(function (s) {
+    var t = leiste.querySelector(".koch-temperatur");
+    if (!t.hidden) grad.push(t.textContent);
+    leiste.querySelectorAll(".koch-knopf-haupt").filter(function (k) { return k.textContent === "Weiter"; })[0].ausloesen("click");
+  });
+  pkKoch.beenden();
+  pruefe("Ansichten/T-0085: die Temperatur steht in Tabelle, Liste und Kochleiste",
+    [angabe(pk.ziel, "td .schritt-temperatur"), angabe(pk.ziel, ".stufe .schritt-temperatur"), grad],
+    [["170 °C"], ["170 °C"], ["170 °C"]]);
+  var spTab = bauen("spaetzle").ziel;
+  function zutaten(auswahl) {
+    return spTab.querySelectorAll(auswahl).map(function (k) { return k.textContent; }).sort();
+  }
+  pruefe("Ansichten/T-0085: jede Zutat steht in beiden Ansichten gleich da, mit fix und Notiz",
+    [zutaten(".grid .zutat"), zutaten(".grid .zutat").indexOf("Salz fix für das Kochwasser") > -1],
+    [zutaten(".stufenliste .zutat"), true]);
+
+  // Die Untergrenzen der Zutatenspalten stehen in zeitmass.js (px) und in
+  // stil.css (rem). Laufen sie auseinander, wird "400 g" wieder gekappt
+  // (T-0039) oder die Zutat schiebt sich ueber die Menge.
+  function rem(muster) { return Number((css.match(muster) || [])[1]) * 16; }
+  pruefe("CSS/T-0085: Zutatenspalten so breit wie in zeitmass.js, sticky-Versatz ebenso",
+    [rem(/col:nth-child\(1\) \{ width: ([\d.]+)rem/), rem(/col:nth-child\(2\) \{ width: ([\d.]+)rem/),
+     rem(/--zutat-links: ([\d.]+)rem/)],
+    [Z.ZUTATEN_MIN_PX[0], Z.ZUTATEN_MIN_PX[1], Z.ZUTATEN_MIN_PX[0]]);
+
   // Verstaendlich ohne Vorwissen (T-0082).
   var mt = bauen("maultaschen").ziel;
   pruefe("Stufenliste/T-0082: Marken und Zusammenlauf ohne Fachwort",
@@ -2727,8 +2775,8 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
     box = rendern(rezeptAus([stufe("s-ofen", 900, [], [])])).querySelector(".probleme");
   } catch (e) { geworfen = e.message; }
   pruefe("Breiten: ohne Stufen dasselbe Format, die Seite zeigt ihre Probleme",
-    [Array.isArray(leer.zutatenPx) && leer.zutatenPx.length, Array.isArray(leer.achsenanteil), geworfen, !!box],
-    [2, true, null, true]);
+    [leer.mengePx > 0, Array.isArray(leer.achsenanteil), geworfen, !!box],
+    [true, true, null, true]);
 })();
 
 // --- 5a5g. Kopplung, die stehen bleibt (T-0066) ----------------------
@@ -3293,7 +3341,16 @@ function seitenPruefen() {
         globalThis.fetch = antwort;
         return seiteLaden(suche).then(function (z) { return z.querySelector(".probleme p").textContent; });
       }
-      return mit(function () { return Promise.resolve({ ok: false, status: 404 }); }, "?rezept=fehlt")
+      // Ein Skript, das nicht ankommt, faellt sonst nur am Telefon auf.
+      var echteListe = globalThis.RezeptStufenliste;
+      delete globalThis.RezeptStufenliste;
+      return seiteLaden("?rezept=spaetzle").then(function (z) {
+        globalThis.RezeptStufenliste = echteListe;
+        pruefe("Seite/T-0085: ein fehlendes Modul wird gemeldet, statt dass still etwas fehlt",
+          [texte(z, ".probleme p"), konsole.splice(0)],
+          [["Die Seite ist nur zum Teil angekommen. Bitte neu laden."], ["Nicht geladen: RezeptStufenliste"]]);
+        return mit(function () { return Promise.resolve({ ok: false, status: 404 }); }, "?rezept=fehlt");
+      })
         .then(function (t404) {
           return mit(function () { return Promise.resolve({ ok: false, status: 500 }); }, "?rezept=fehlt").then(function (t500) {
             return mit(function () { return Promise.resolve({ ok: false, status: 500 }); }, "?rezept=spaetzle").then(function (tAlt) {
