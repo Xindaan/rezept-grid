@@ -67,22 +67,20 @@ nachstellen.
   Befunde architektur-1/-6/-8 bis -14, mutation-25, planer-10,
   a11y-css-22.
 
-- **T-0086** **Auslieferung, Offline, Eingabewege (nur gelesen, nicht per
-  Agent geprueft).** (a) Skripte und CSS ohne Versionskennung: nach einem
-  Deploy auf Pages kann ein Browser neue und alte Dateien mischen
-  (2026-11-04 in der Vorschau gemessen: nach Aenderungen liefen
-  kochmodus.js und grid.js alt, einkauf.js neu — erst `fetch` mit
-  `cache: "reload"` je Datei half). (b)
-  Netz weg beim Neuladen in der Kueche: ueber http fuehrt ein reiner
-  Netzwerkfehler zur Fehlerseite, obwohl die Manifest-Fassung vorliegt
-  (app.js:84-94; der Fallback ist seit T-0047 bewusst auf `file:`
-  beschraenkt — die Abwaegung neu stellen fuer den Fall "Netzwerkfehler"
-  statt "HTTP-Fehler"). **Entschieden (2026-10-02):** bei einem reinen
-  Netzwerkfehler die Manifest-Fassung zeigen, mit sichtbarem Hinweis
-  "offline, Stand vom ..."; HTTP-Fehler und kaputte JSON bleiben rote Box.
-  (c) `quelle.url` geht ungeprueft in ein `href`
-  (render.js:608). `innerHTML` kommt im Code nicht vor. Pruefauftraege im
-  Bericht, Anhang.
+- **T-0089** **Echter Offline-Betrieb (Vorlage, wartet auf Entscheidung).**
+  Frage: soll die App auch ohne Netz starten? T-0086 hilft nur, solange
+  der Browser die Seite noch im Zwischenspeicher hat. Optionen: (a) so
+  lassen; (b) Service Worker, der index.html, js/, css/ und rezepte/
+  vorhaelt — eine Datei, keine Abhaengigkeit, aber eine zweite Stelle,
+  an der alte Fassungen haengenbleiben koennen. Empfehlung: (a), bis der
+  Fall in der Kueche wirklich auftritt.
+
+- **T-0090** **Pruefung vor dem Push erzwingen (Vorlage, wartet auf
+  Entscheidung).** Die Kette "bauen, pruefen, pushen" steht nur in der
+  README (architektur-3). Optionen: (a) so lassen; (b) versionierter
+  Git-Hook `pre-push`, einmalig per `git config core.hooksPath` aktiviert;
+  (c) GitHub Action, meldet erst nach dem Veroeffentlichen. Empfehlung:
+  (b), denn seit T-0086 faellt auch eine vergessene Kennung dort auf.
 
 - **T-0087** **Planer: qualitaetskritische Stufen spaet legen (Idee).**
   Der Planer legt jede Stufe so frueh wie moeglich: Roestzwiebeln 25 Min
@@ -92,6 +90,24 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0086** (2026-12-22) **Auslieferung, Offline, Eingabewege.**
+  (a) Jedes Skript und das Stylesheet traegt in index.html eine Kennung
+  aus seinem Inhalt (`?v=`), geschrieben von `tools/build-manifest.js`
+  (Rechnung in `tools/versionen.js`), nachgerechnet vom Pruefskript. Kein
+  neuer Schritt, aber der bekannte Befehl gilt jetzt auch nach
+  Aenderungen an js/ und css/. Im Browser gemessen: nach einer Aenderung
+  an zeitmass.js holte ein normales Neuladen genau diese Datei neu, der
+  Rest kam aus dem Zwischenspeicher. Rest-Fenster: solange ein Browser
+  noch die alte index.html haelt, kann er zu alten Kennungen neue Dateien
+  bekommen. (b) Netz weg: alle drei Seiten zeigen die Manifest-Fassung
+  mit "Offline. … Stand vom …" (`REZEPTE_STAND` im Manifest, aendert sich
+  nur mit den Rezepten); HTTP-Fehler und kaputte JSON bleiben rote Box.
+  Wirkt nur, solange der Browser die Seite selbst noch hat — echter
+  Offline-Betrieb ist T-0089. (c) Nur http(s) wird im Quellverweis ein
+  Link, die id aus der URL wird vor dem Abruf kodiert. Per Doppelklick in
+  Chrome gemessen: alle drei Seiten stehen. 409 -> 420, 9 Negativproben
+  je rot.
 
 - **T-0077** (2026-12-22) **Kaputte Daten legen keine Seite lahm.**
   `js/schema.js` prueft Felder, Typen, Muster und Querbezuege aus einer

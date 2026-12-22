@@ -1189,6 +1189,19 @@ Object.keys(imManifest).forEach(function (id) {
   if (dateien.indexOf(id + ".json") === -1) manifestMaengel.push(id + " steht im Manifest, hat aber keine Datei");
 });
 pruefe("Manifest aktuell (sonst: node tools/build-manifest.js)", manifestMaengel, []);
+pruefe("Manifest nennt sein Datum (T-0086)",
+  /^\d{4}-\d{2}-\d{2}$/.test(fensterAttrappe.REZEPTE_STAND || ""), true);
+
+// Versionskennungen (T-0086): passt eine nicht zum Inhalt, koennte ein
+// Browser die alte Datei aus dem Zwischenspeicher nehmen. Beide Seiten der
+// Rechnung: die Seite ist aktuell, und JEDER eigene Verweis traegt eine.
+var V = require("./versionen.js");
+pruefe("index.html: Versionskennungen aktuell (sonst: node tools/build-manifest.js)",
+  V.versionenSetzen(seite, wurzel) === seite, true);
+pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
+  (seite.match(/(?:src|href)="[^"]*"/g) || []).filter(function (v) {
+    return !/\?v=[0-9a-f]{8}"$/.test(v);
+  }), []);
 
 // --- 5a2. Einkaufsliste im DOM (T-0044) -------------------------------
 // Der Abhak-Zustand lebt nur als Klasse am Listeneintrag. Bis T-0044 warf
@@ -2830,9 +2843,11 @@ function ladewegPruefen() {
   var echt = { id: "spaetzle", titel: "frisch vom Server" };
   var manifest = { spaetzle: { id: "spaetzle", titel: "alte Manifest-Fassung" } };
   globalThis.REZEPTE = manifest;
+  var letzterAbruf = null;
 
   function fetchStellen(art) {
-    globalThis.fetch = function () {
+    globalThis.fetch = function (pfad, optionen) {
+      letzterAbruf = { pfad: pfad, cache: (optionen || {}).cache };
       if (art === "ok") {
         return Promise.resolve({ ok: true, json: function () { return Promise.resolve(echt); } });
       }
@@ -2843,7 +2858,14 @@ function ladewegPruefen() {
           json: function () { return Promise.reject(new SyntaxError("Unexpected token }")); }
         });
       }
-      // file:// — der Browser laesst fetch gar nicht erst zu
+      if (art === "abgerissen") {
+        return Promise.resolve({
+          ok: true,
+          json: function () { return Promise.reject(new TypeError("network error")); }
+        });
+      }
+      // file:// — der Browser laesst fetch gar nicht erst zu; ueber http
+      // sieht ein fehlendes Netz genauso aus.
       return Promise.reject(new TypeError("Failed to fetch"));
     };
   }
@@ -2862,7 +2884,21 @@ function ladewegPruefen() {
   return Promise.resolve()
     .then(function () {
       return lauf("Ladeweg: http + alles gut -> Fassung vom Server", "ok", "http:",
-        function (e, r) { return !e && r.titel === "frisch vom Server"; });
+        function (e, r) { return !e && !r.offline && r.rezept.titel === "frisch vom Server"; });
+    })
+    .then(function () {
+      // Ohne no-store kaeme das Rezept bis zu zehn Minuten alt aus dem
+      // Zwischenspeicher (Review mutation-21).
+      pruefe("Ladeweg: die Rezeptdatei wird am Zwischenspeicher vorbei geholt",
+        letzterAbruf, { pfad: "rezepte/spaetzle.json", cache: "no-store" });
+    })
+    .then(function () {
+      return lauf("Ladeweg: http + Netz weg -> Manifest-Fassung, als offline markiert", "blockiert", "https:",
+        function (e, r) { return !e && r.offline && r.rezept.titel === "alte Manifest-Fassung"; });
+    })
+    .then(function () {
+      return lauf("Ladeweg: http + Verbindung reisst mitten in der Antwort ab -> ebenso", "abgerissen", "http:",
+        function (e, r) { return !e && r.offline && r.rezept.titel === "alte Manifest-Fassung"; });
     })
     .then(function () {
       return lauf("Ladeweg: http + HTTP 500 -> Fehler statt alter Kopie", "500", "http:",
@@ -2874,7 +2910,7 @@ function ladewegPruefen() {
     })
     .then(function () {
       return lauf("Ladeweg: file:// + fetch blockiert -> Manifest springt ein", "blockiert", "file:",
-        function (e, r) { return !e && r.titel === "alte Manifest-Fassung"; });
+        function (e, r) { return !e && !r.offline && r.rezept.titel === "alte Manifest-Fassung"; });
     })
     .then(function () {
       globalThis.REZEPTE = {};
@@ -3032,6 +3068,44 @@ function seitenPruefen() {
     .then(function (ziel) {
       pruefe("Seite: ?rezept=constructor findet keine Objekt-Eigenschaft",
         texte(ziel, ".probleme").join("").indexOf("nicht gefunden") > -1, true);
+      // Netz weg (T-0086): alle drei Seiten stehen, mit Hinweis und Datum.
+      globalThis.fetch = function () { return Promise.reject(new TypeError("Failed to fetch")); };
+      globalThis.REZEPTE_STAND = "2026-11-04";
+      return seiteLaden("?rezept=spaetzle");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: ohne Netz steht das Rezept da, der Hinweis ganz oben",
+        [ziel.children[0].textContent, texte(ziel, "h1")],
+        ["Offline. Gezeigt wird die gespeicherte Fassung, Stand vom 4.11.2026.", ["Spätzle"]]);
+      return seiteLaden("");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: ohne Netz steht die Uebersicht da, ohne Meldung zum Manifest",
+        [texte(ziel, ".offline-hinweis").length, texte(ziel, ".karte-titel"), texte(ziel, ".probleme h2")],
+        [1, ["Spätzle"], ["2 Rezepte sind beschädigt"]]);
+      return seiteLaden("?einkauf=spaetzle");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: ohne Netz steht die Einkaufsliste da",
+        [texte(ziel, ".offline-hinweis").length, ziel.querySelectorAll(".einkauf-posten").length > 0],
+        [1, true]);
+      delete globalThis.REZEPTE_STAND;
+      return seiteLaden("?rezept=spaetzle", "file:");
+    })
+    .then(function (ziel) {
+      pruefe("Seite: per Doppelklick ist das Manifest der Ladeweg, ohne Offline-Hinweis",
+        [texte(ziel, "h1"), texte(ziel, ".offline-hinweis")], [["Spätzle"], []]);
+
+      // Aus einem fremden Rezepttext darf kein ausfuehrbarer Link werden.
+      function quelllink(url) {
+        var r = lade("spaetzle"); r.quelle = { titel: "Q", url: url };
+        var wo = DOM.knotenBauen("div");
+        R.rezeptRendern(r, wo);
+        return [wo.querySelectorAll(".quelle a").length, wo.querySelector(".quelle").textContent];
+      }
+      pruefe("Quelle: nur http(s) wird ein Link, der Name steht immer da (T-0086)",
+        [quelllink("https://example.org/x"), quelllink("javascript:alert(1)"), quelllink(" JavaScript:alert(1)")],
+        [[1, "Quelle: Q"], [0, "Quelle: Q"], [0, "Quelle: Q"]]);
       globalThis.location = { protocol: "http:", search: "" };
     });
 }

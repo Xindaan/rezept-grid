@@ -45,7 +45,7 @@
 
     return Promise.all(namen.map(function (id) {
       return rezeptLaden(id, prot).then(
-        function (r) { return { id: id, rezept: r, alt: false }; },
+        function (t) { return { id: id, rezept: t.rezept, offline: t.offline, alt: false }; },
         function () { return { id: id, rezept: imManifest(id), alt: true }; }
       );
     })).then(aussortieren);
@@ -56,8 +56,9 @@
   // der Uebersicht stand eine rote Box. Hier ist die eine Stelle, durch
   // die alle Rezepte von Uebersicht und Einkaufsliste kommen.
   function aussortieren(teile) {
-    var stand = { rezepte: [], ausManifest: [], kaputt: [] };
+    var stand = { rezepte: [], ausManifest: [], kaputt: [], offline: false };
     teile.forEach(function (t) {
+      if (t.offline) stand.offline = true;
       var gruende = formFehler(t.id, t.rezept);
       if (gruende.length) { stand.kaputt.push({ id: t.id, gruende: gruende }); return; }
       stand.rezepte.push(t.rezept);
@@ -94,20 +95,38 @@
   // wird von Hand erzeugt (tools/build-manifest.js). Der Nutzer sah dann
   // alte Mengen ohne jeden Hinweis. Das ist die schlechteste Sorte
   // Fehler: er sieht aus wie ein Erfolg.
+  //
+  // Eine Ausnahme, seit T-0086: ist nur das NETZ weg (Telefon in der
+  // Kueche, der Tab wird beim Entsperren neu geladen), hilft eine rote Box
+  // niemandem. Dann kommt die Manifest-Fassung MIT sichtbarem Hinweis und
+  // ihrem Datum. Antwortet der Server — mit einem Fehler oder mit kaputter
+  // JSON — bleibt es beim Fehler.
   function fallbackErlaubt(protokoll) {
     return protokoll === "file:";
   }
 
+  // Liefert { rezept, offline }.
   function rezeptLaden(id, protokoll) {
     var prot = protokoll || global.location.protocol;
-    return fetch("rezepte/" + id + ".json", { cache: "no-store" })
+    return fetch("rezepte/" + encodeURIComponent(id) + ".json", { cache: "no-store" })
       .then(function (antwort) {
-        if (!antwort.ok) throw new Error("HTTP " + antwort.status);
+        if (!antwort.ok) {
+          var f = new Error("HTTP " + antwort.status);
+          f.vomServer = true;
+          throw f;
+        }
         return antwort.json();
       })
+      .then(function (rezept) { return { rezept: rezept, offline: false }; })
       .catch(function (fehler) {
         var eingebettet = imManifest(id);
-        if (eingebettet && fallbackErlaubt(prot)) return eingebettet;
+        if (eingebettet && fallbackErlaubt(prot)) {
+          return { rezept: eingebettet, offline: false };
+        }
+        // Reisst die Verbindung mitten in der Antwort ab, wirft json()
+        // keinen SyntaxError — auch das ist das Netz, nicht die Datei.
+        var netzWeg = !fehler.vomServer && !(fehler instanceof SyntaxError);
+        if (eingebettet && netzWeg) return { rezept: eingebettet, offline: true };
         if (eingebettet) {
           throw new Error('Rezept "' + id + '" konnte nicht geladen werden: ' +
             fehler.message + '. Im Manifest steht eine Fassung, sie wird ' +
@@ -135,6 +154,17 @@
     box.appendChild(p);
     box.appendChild(zurueck);
     ziel.appendChild(box);
+  }
+
+  // Ganz oben, vor allem anderen: wer offline kocht, soll wissen, dass die
+  // Mengen von einem bestimmten Tag sind (T-0086).
+  function offlineZeigen(ziel) {
+    var teile = /^(\d{4})-(\d{2})-(\d{2})$/.exec(global.REZEPTE_STAND || "");
+    var p = document.createElement("p");
+    p.className = "offline-hinweis";
+    p.textContent = "Offline. Gezeigt wird die gespeicherte Fassung" +
+      (teile ? ", Stand vom " + Number(teile[3]) + "." + Number(teile[2]) + "." + teile[1] : "") + ".";
+    ziel.insertBefore(p, ziel.firstChild);
   }
 
   // Gibt das Promise zurueck, damit die Pruefung auf die fertige Seite
@@ -173,6 +203,7 @@
           stand.kaputt.filter(function (k) {
             return aufgeloest.unbekannt.indexOf(k.id) > -1;
           }));
+        if (stand.offline) offlineZeigen(ziel);
         document.title = "Einkaufsliste — rezept-grid";
       }).catch(function (fehler) { fehlerZeigen(ziel, fehler); });
     }
@@ -181,18 +212,21 @@
     if (!id) {
       return alleRezepteLaden().then(function (stand) {
         global.RezeptRender.uebersichtRendern(stand.rezepte, ziel, stand.ausManifest, stand.kaputt);
+        if (stand.offline) offlineZeigen(ziel);
         document.title = "Rezepte — rezept-grid";
       }).catch(function (fehler) { fehlerZeigen(ziel, fehler); });
     }
 
     return rezeptLaden(id)
-      .then(function (rezept) {
+      .then(function (geladen) {
+        var rezept = geladen.rezept;
         var gruende = formFehler(id, rezept);
         if (gruende.length) {
           throw new Error('Die Datei zu "' + id + '" ist beschädigt: ' +
             gruende.join("; ") + ".");
         }
         var modell = global.RezeptRender.rezeptRendern(rezept, ziel);
+        if (geladen.offline) offlineZeigen(ziel);
         document.title = rezept.titel + " — rezept-grid";
         // Fuer den Smoke-Test von aussen greifbar.
         global.aktuellesModell = modell;

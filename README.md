@@ -79,11 +79,17 @@ raus, falls später ein solcher Ordner dazukommt.
 **Ein neues Rezept geht so live:**
 
 ```bash
-node tools/build-manifest.js && node tools/pruefe-grid.js && git add rezepte/ && git commit -m "Rezept: <name>" && git push
+node tools/build-manifest.js && node tools/pruefe-grid.js && git add rezepte/ index.html && git commit -m "Rezept: <name>" && git push
 ```
 
 Danach dauert es rund eine Minute, bis Pages neu ausgeliefert hat. Läuft
 die Prüfung rot, bricht die Kette ab und es wird nichts committet.
+`index.html` gehört mit in den Commit: `build-manifest.js` schreibt dort
+für jedes Skript und das Stylesheet eine Kennung aus dem Dateiinhalt
+(`js/grid.js?v=1a2b3c4d`). Dadurch holt jeder Browser geänderte Dateien
+neu, statt alte und neue zu mischen. Auch nach Änderungen unter `js/` und
+`css/` das Skript laufen lassen; `pruefe-grid.js` meldet es, wenn eine
+Kennung nicht passt.
 
 Alle Pfade in der App sind relativ, die Seite funktioniert deshalb sowohl
 im Unterverzeichnis von Pages als auch per Doppelklick auf
@@ -100,6 +106,12 @@ ausführen. `node tools/pruefe-grid.js` meldet diesen Fall auch.
 einzelne nicht, zeigt sie deren Fassung aus `rezepte/manifest.js` und
 sagt es — die kann alte Mengen tragen. `node tools/build-manifest.js`
 nachziehen und prüfen, ob die genannte Datei noch existiert.
+
+**Hinweis "Offline. Gezeigt wird die gespeicherte Fassung".**
+Das Gerät hat gerade kein Netz. Die App zeigt die Rezepte aus
+`rezepte/manifest.js`, mit deren Datum. Das hilft, solange der Browser die
+Seite selbst noch im Zwischenspeicher hat; einen echten Offline-Betrieb
+gibt es nicht.
 
 **Rote Box "Rezept konnte nicht geladen werden" mit einer HTTP- oder
 Syntax-Meldung.**
@@ -135,7 +147,7 @@ einführen statt verteilt. Siehe T-0008 in `TASK.md`.
 
 ```bash
 node tools/pruefe-grid.js      # Layout, Skalierung, Kochmodus, alle Rezepte
-node tools/build-manifest.js   # rezepte/*.json -> rezepte/manifest.js
+node tools/build-manifest.js   # rezepte/*.json -> rezepte/manifest.js, Kennungen in index.html
 node tools/plan.js rezepte/x.json  # berechneter Plan einer Datei
 ```
 

@@ -1,6 +1,7 @@
 // GENERIERT von tools/build-manifest.js — nicht von Hand bearbeiten.
 // Quelle der Wahrheit sind die .json-Dateien in diesem Ordner.
 window.REZEPTE = window.REZEPTE || {};
+window.REZEPTE_STAND = "2026-11-04";
 
 window.REZEPTE["eierkuchen"] = {
   "schema": 1,

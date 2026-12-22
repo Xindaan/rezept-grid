@@ -206,6 +206,10 @@ function knotenBauen(tagName) {
     get: function () { return n.kindKnoten; }
   });
 
+  Object.defineProperty(n, "firstChild", {
+    get: function () { return n.kindKnoten[0] || null; }
+  });
+
   // `children` sind nur Elemente, `textContent = ""` leert den Knoten —
   // beides nutzt render.js.
   Object.defineProperty(n, "children", {

@@ -95,6 +95,16 @@ body {
 .rezept { max-width: 68rem; margin: 0 auto; }
 .laedt { color: var(--gedaempft); }
 
+/* Ohne Netz: die Fassung aus dem Manifest, mit Datum (T-0086). Kein
+   Fehler, deshalb nicht rot. */
+.offline-hinweis {
+  margin: 0 0 1rem;
+  padding: .7rem 1rem;
+  border-radius: var(--radius-gross);
+  background: var(--block-ruhe);
+  color: var(--tinte);
+}
+
 /* --- Kopf ---------------------------------------------------------- */
 
 .rezept-kopf { margin-bottom: 2rem; }

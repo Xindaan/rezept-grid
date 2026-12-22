@@ -617,7 +617,10 @@
     var p = el("p", "quelle");
     p.appendChild(el("span", null, "Quelle: "));
     var bezeichnung = [q.titel, q.autor].filter(Boolean).join(" — ") || q.url;
-    if (q.url) {
+    // Nur ein Webverweis wird zum Link (T-0086): das Rezept kann aus
+    // fremdem Text entstanden sein, und "javascript:" liefe sonst beim
+    // Antippen in dieser Seite.
+    if (/^https?:\/\//i.test(q.url || "")) {
       var a = el("a", null, bezeichnung);
       a.href = q.url;
       a.rel = "noopener noreferrer";
