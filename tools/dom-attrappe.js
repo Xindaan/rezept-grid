@@ -64,7 +64,9 @@ function knotenBauen(tagName) {
     style: stil,
     hidden: false,
     disabled: false,
-    tabIndex: 0,
+    // Wie im Browser (T-0080): von selbst erreichbar ist nur Bedienbares.
+    // Mit 0 fuer alle bliebe ein vergessenes tabIndex unbemerkt.
+    tabIndex: /^(a|button|input|summary)$/i.test(tagName) ? 0 : -1,
 
     classList: {
       add: function () {
@@ -95,11 +97,15 @@ function knotenBauen(tagName) {
     focus: function () {
       if (globalThis.document) globalThis.document.activeElement = this;
     },
-    // Kein echtes Bubbling — die Pruefungen loesen direkt am Knoten aus.
+    // Wie im Browser (T-0080): ein gesperrter Knopf feuert keinen Klick,
+    // und Ereignisse steigen zu den Eltern auf — ausser denen, die es dort
+    // auch nicht tun. Weiter als bis zur Wurzel des Baums geht es nicht.
     ausloesen: function (art, ereignis) {
-      (zuhoerer[art] || []).forEach(function (fn) {
-        fn(ereignis || { preventDefault: function () {} });
-      });
+      if (art === "click" && n.disabled) return;
+      var e = ereignis || { preventDefault: function () {} };
+      (zuhoerer[art] || []).forEach(function (fn) { fn(e); });
+      if (/^(mouseenter|mouseleave|focus|blur)$/.test(art)) return;
+      if (n.elternteil && n.elternteil.ausloesen) n.elternteil.ausloesen(art, e);
     },
 
     appendChild: function (kind) {
@@ -243,6 +249,9 @@ function knotenBauen(tagName) {
   // lauter Abbruch als eine Antwort, die wie "kein Problem" aussieht.
   // Wer eine neue DOM-Eigenschaft braucht, baut sie hier ein oder traegt
   // sie in ERLAUBT_UNBEKANNT ein — und sieht dabei, was er voraussetzt.
+  // Eine Zelle ohne Angabe reicht ueber genau eine Zeile (T-0080).
+  if (/^t[dh]$/i.test(tagName)) n.rowSpan = 1;
+
   knoten = new Proxy(n, {
     get: function (ziel, schluessel) {
       if (typeof schluessel === "symbol") return Reflect.get(ziel, schluessel);
@@ -281,20 +290,22 @@ function textknotenBauen(text) {
 function passtEinzeln(knoten, teil) {
   var rest = teil;
 
-  var attrRe = /\[([^=\]]+)="([^"]*)"\]/g, m;
+  // [name="wert"] und [name]. Entfernt wird nur, was auch geprueft ist:
+  // vorher fiel jede eckige Klammer weg, und "[data-schritt]" traf still
+  // jeden Knoten (T-0080).
+  var attrRe = /\[([\w-]+)(?:="([^"]*)")?\]/g, m, passend = true;
   while ((m = attrRe.exec(teil)) !== null) {
-    if (knoten.getAttribute(m[1]) !== m[2]) return false;
+    var wert = knoten.getAttribute(m[1]);
+    if (m[2] === undefined ? wert === null : wert !== m[2]) passend = false;
   }
-  rest = rest.replace(/\[[^\]]*\]/g, "");
+  rest = rest.replace(attrRe, "");
 
   // :checked ist der einzige Pseudo-Zustand im Projekt.
   if (rest.indexOf(":checked") > -1) {
-    if (!knoten.checked) return false;
+    if (!knoten.checked) passend = false;
     rest = rest.replace(":checked", "");
   }
-  if (rest.indexOf(":") > -1) {
-    throw new Error("dom-attrappe: Selektor nicht unterstuetzt: " + teil);
-  }
+  if (!passend) return false;
 
   var teile = rest.split(".");
   var tag = teile.shift();
@@ -321,6 +332,15 @@ function passt(knoten, auswahl) {
 function suchen(wurzel, auswahl) {
   var gruppen = String(auswahl).split(",").map(function (a) { return a.trim(); })
     .filter(Boolean);
+  // Vor der Suche, nicht erst am Knoten: sonst bleibt "p > a" still, wenn
+  // zufaellig kein <a> im Baum steht.
+  gruppen.forEach(function (g) {
+    g.split(/\s+/).forEach(function (teil) {
+      if (!/^[\w-]*(\.[\w-]+|\[[\w-]+(="[^"]*")?\]|:checked)*$/.test(teil)) {
+        throw new Error("dom-attrappe: Selektor nicht unterstuetzt: " + auswahl);
+      }
+    });
+  });
   var treffer = [];
   (function lauf(k) {
     k.kindKnoten.forEach(function (kind) {

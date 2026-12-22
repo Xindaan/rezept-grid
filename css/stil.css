@@ -1354,16 +1354,19 @@ body.kochmodus .zutat.koch-neu { border-bottom-color: var(--akzent); }
   border-left: 2px solid var(--gitter);
 }
 
+/* Reicht die Zeile nicht, rutschen Zeit und Temperatur darunter, statt
+   den Titel zu trennen ("ausba-cken" auf 375 px bei tiefem Einzug). */
 .stufe-kopf {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: .5rem;
+  justify-content: flex-end;
+  gap: 0 .5rem;
 }
 
 /* In der Tabelle stehen Titel und Dauer untereinander, weil die Spalte
    schmal ist. Hier ist Platz fuer eine Zeile. */
-.stufe .schritt-titel { margin: 0; font-size: 1.05rem; line-height: inherit; }
+.stufe .schritt-titel { margin: 0 auto 0 0; font-size: 1.05rem; line-height: inherit; }
 
 .stufe .schritt-dauer,
 .stufe .schritt-temperatur {

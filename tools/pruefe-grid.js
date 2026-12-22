@@ -58,7 +58,12 @@ var fehler = 0;
 // grobe Beschreibung als kein Ergebnis.
 function alsText(wert) {
   try {
-    return JSON.stringify(wert);
+    // JSON macht aus NaN, Infinity und undefined `null` oder laesst sie
+    // weg — "ist NaN, soll null" waere damit gruen (T-0080).
+    return JSON.stringify(wert, function (_, w) {
+      if (w === undefined) return "<undefined>";
+      return typeof w === "number" && !isFinite(w) ? "<" + w + ">" : w;
+    });
   } catch (e) {
     return "<nicht serialisierbar: " + e.message + ">";
   }
@@ -3407,6 +3412,244 @@ function seitenPruefen() {
       globalThis.location = { protocol: "http:", search: "" };
     });
 }
+
+// --- Oberflaeche: was der Mutationstest offen liess (T-0080) ----------
+//
+// Nur Verhalten, das jemand beim Kochen oder Einkaufen bemerkt. Was
+// bewusst offen bleibt, steht bei T-0080 in TASK.md.
+(function () {
+  var ablageVorher = globalThis.localStorage;
+  globalThis.localStorage = DOM.speicherBauen();
+  function lade(id) {
+    return JSON.parse(fs.readFileSync(path.join(rezeptOrdner, id + ".json"), "utf8"));
+  }
+  function zeigen(rezept) {
+    var ziel = DOM.knotenBauen("div");
+    ziel.className = "rezept";
+    R.rezeptRendern(rezept, ziel);
+    return ziel;
+  }
+
+  // Die Tabelle so auslegen, wie der Browser es tut: jede Zelle rutscht in
+  // die naechste freie Spalte. Eine Zelle zu viel oder zu wenig verschiebt
+  // alles rechts davon. Die Fuehrungslinie wird an derselben Auslegung
+  // geprueft, nicht an der Reihenfolge im Code.
+  var breiten = [], linien = [], linienZahl = 0;
+  fs.readdirSync(rezeptOrdner).filter(function (d) { return /\.json$/.test(d); }).forEach(function (d) {
+    var rezept = lade(d.replace(/\.json$/, ""));
+    var modell = G.gridModellBauen(rezept);
+    var belegt = modell.zeilen.map(function () { return []; });
+    zeigen(rezept).querySelectorAll("tbody tr").forEach(function (tr, r) {
+      var c = 0;
+      tr.children.forEach(function (td) {
+        while (belegt[r][c]) c++;
+        for (var k = 0; k < td.rowSpan; k++) if (belegt[r + k]) belegt[r + k][c] = td;
+      });
+    });
+    belegt.forEach(function (zeile, r) {
+      if (zeile.length !== modell.spaltenAnzahl + 2) breiten.push(d + " Zeile " + r + ": " + zeile.length);
+      zeile.slice(2).forEach(function (td, c) {
+        if (!td.classList.contains("leer")) return;
+        var soll = modell.spalten.some(function (s) {
+          return s.bis === r && s.spalte > c && s.spalte < modell.spaltenAnzahl - 1;
+        });
+        if (soll) linienZahl++;
+        if (td.classList.contains("fuehrungslinie") !== soll) linien.push(d + " Zeile " + r + " Spalte " + c);
+      });
+    });
+  });
+  pruefe("Tabelle/DOM: jede Zeile fuellt genau alle Spalten", breiten, []);
+  pruefe("Tabelle/DOM: die Fuehrungslinie laeuft von der Blockkante nach links",
+    [linien, linienZahl > 0], [[], true]);
+
+  // Eine festgesetzte Hervorhebung darf nicht in den Kochmodus hinein.
+  var sp = lade("spaetzle");
+  var ziel = zeigen(sp);
+  ziel.querySelectorAll(".schritt-knopf")[0].ausloesen("click");
+  var festVorher = ziel.querySelectorAll(".gekoppelt-fest").length > 0;
+  ziel.querySelector(".koch-start").ausloesen("click");
+  pruefe("Kochmodus: der Start loest eine festgesetzte Hervorhebung",
+    [festVorher, document.body.classList.contains("kochmodus"),
+     ziel.querySelectorAll(".gekoppelt-fest").length], [true, true, 0]);
+  var leisten = document.body.querySelectorAll(".koch-leiste");
+  leisten[leisten.length - 1].querySelector(".koch-knopf-aus").ausloesen("click");
+
+  pruefe("Rezept/DOM: Hinweise und Wortlaut stehen da, auch in der Stufenliste",
+    [ziel.querySelectorAll(".hinweise li").map(function (li) { return li.textContent; }),
+     ziel.querySelectorAll(".stufenliste .anweisung-text").map(function (p) { return p.textContent; })],
+    [sp.hinweise, G.gridModellBauen(sp).spalten.map(function (s) { return s.schritt.anweisung; })]);
+
+  pruefe("Rezept/DOM: Ausstattung und Tags stehen auch einzeln im Anhang",
+    [["Topf", []], [undefined, ["schnell"]], [undefined, []]].map(function (fall) {
+      var r = lade("spaetzle"); r.tags = fall[1];
+      if (fall[0]) r.gefaess = fall[0]; else delete r.gefaess;
+      var z = zeigen(r);
+      return [z.querySelectorAll(".gefaess").length, z.querySelectorAll(".tags li").length,
+              z.querySelectorAll(".rezept-anhang").length];
+    }), [[1, 0, 1], [0, 1, 1], [0, 0, 0]]);
+
+  // Die Portionszahl aus der Ablage gilt fuer beide Ansichten.
+  globalThis.localStorage = DOM.speicherBauen();
+  M.schreiben("rezept:spaetzle", { portionen: 8, abgehakt: [] });
+  var acht = zeigen(sp);
+  pruefe("Merker/DOM: die gemerkte Portionszahl gilt auch in der Stufenliste",
+    [acht.querySelectorAll(".grid .menge")[0].textContent,
+     acht.querySelectorAll(".stufenliste .menge").some(function (m) { return m.textContent === "800 g"; })],
+    ["800 g", true]);
+
+  // Kochleiste: Raender und Zeitbalken.
+  globalThis.localStorage = DOM.speicherBauen();
+  var echteUhr = Date.now, versatz = 0;
+  var echtInterval = globalThis.setInterval, echtClear = globalThis.clearInterval;
+  var tick = null;
+  globalThis.setInterval = function (fn) { tick = fn; return 1; };
+  globalThis.clearInterval = function () {};
+  Date.now = function () { return echteUhr() + versatz; };
+  try {
+    var still = { an: function () {}, aus: function () {} };
+    var km = K.kochmodusBauen(G.gridModellBauen(sp), zeigen(sp),
+      { vorbereiten: function () {}, abgelaufen: function () {} }, still);
+    km.starten();
+    km.gehe(0); km.gehe(-1);
+    var links = km.zustand().aktiv;
+    km.gehe(km.stufen.length - 1); km.gehe(km.stufen.length);
+    pruefe("Kochmodus: vor der ersten und nach der letzten Stufe geht es nicht weiter",
+      [links, km.zustand().aktiv], [0, km.stufen.length - 1]);
+
+    var i = km.stufen.findIndex(function (s) { return s.schritt.dauer_s >= 60; });
+    km.gehe(i);
+    var alle = document.body.querySelectorAll(".koch-zeitbalken-fuellung");
+    var fuellung = alle[alle.length - 1];
+    var anfang = parseFloat(fuellung.style.width);
+    km.timerUmschalten();
+    versatz = km.stufen[i].schritt.dauer_s * 250;   // ein Viertel der Zeit
+    tick();
+    pruefe("Kochmodus: der Zeitbalken fuellt sich mit der verstrichenen Zeit",
+      [anfang, Math.round(parseFloat(fuellung.style.width))], [0, 25]);
+    globalThis.confirm = function () { return true; };
+    km.beenden();
+    delete globalThis.confirm;
+  } finally {
+    Date.now = echteUhr;
+    globalThis.setInterval = echtInterval;
+    globalThis.clearInterval = echtClear;
+  }
+
+  // Einkauf: Link der Uebersicht, Adresse nach dem Umschalten, Tastatur.
+  globalThis.localStorage = DOM.speicherBauen();
+  var uebersicht = DOM.knotenBauen("div");
+  R.uebersichtRendern([sp, lade("maultaschen")], uebersicht);
+  uebersicht.querySelectorAll("input").forEach(function (k) { k.checked = true; k.ausloesen("change"); });
+  var adresse = uebersicht.querySelector(".einkauf-leiste a").href;
+  pruefe("Uebersicht: der Link zur Einkaufsliste nennt alle gewaehlten Rezepte lesbar",
+    globalThis.RezeptEinkauf.auswahlLesen(adresse.split("?einkauf=")[1] || "")
+      .map(function (a) { return a.id; }).sort(), ["maultaschen", "spaetzle"]);
+
+  var einkauf = DOM.knotenBauen("div"), geschrieben = [];
+  var echtReplace = globalThis.history.replaceState;
+  globalThis.history.replaceState = function (a, b, url) { geschrieben.push(url); };
+  R.einkaufRendern([{ rezept: sp, portionen: 4 }], einkauf);
+  einkauf.querySelectorAll(".portionen-knopf")[3].ausloesen("click");
+  globalThis.history.replaceState = echtReplace;
+  pruefe("Einkauf/DOM: die Adresse fuehrt nach dem Umschalten zur selben Liste",
+    geschrieben, ["index.html?einkauf=spaetzle:8"]);
+  pruefe("Tastatur: jede Zutat und jeder Einkaufsposten ist mit Tab erreichbar",
+    [zeigen(sp).querySelectorAll("td.zutat"), einkauf.querySelectorAll(".einkauf-posten")]
+      .map(function (l) { return l.length > 0 && l.every(function (k) { return k.tabIndex === 0; }); }),
+    [true, true]);
+
+  // Die Attrappe selbst: ein Selektor trifft das Gemeinte oder bricht ab.
+  var probe = DOM.knotenBauen("div"), kind = DOM.knotenBauen("p"), laut = 0;
+  kind.dataset.schritt = "s1";
+  probe.appendChild(DOM.knotenBauen("p"));
+  probe.appendChild(kind);
+  ["#x", "p > a", "[a^=\"b\"]", "*"].forEach(function (s) {
+    try { probe.querySelectorAll(s); } catch (e) { laut++; }
+  });
+  pruefe("Attrappe: [name] trifft nur Knoten mit dem Attribut, Unbekanntes wirft",
+    [probe.querySelectorAll("[data-schritt]").length, laut], [1, 4]);
+
+  // Tastatur und Vorlesezustand.
+  function taste(knoten, key) {
+    var verhindert = 0;
+    knoten.ausloesen("keydown", { key: key, preventDefault: function () { verhindert++; } });
+    return [knoten.getAttribute("aria-checked"), verhindert];
+  }
+  pruefe("Tastatur: Leertaste und Enter haken ab, ohne zu rollen",
+    [zeigen(sp).querySelectorAll("td.zutat")[0], einkauf.querySelectorAll(".einkauf-posten")[0]]
+      .map(function (k) { return [taste(k, " "), taste(k, "Enter"), taste(k, "a")]; }),
+    [[["true", 1], ["false", 1], ["false", 0]], [["true", 1], ["false", 1], ["false", 0]]]);
+
+  globalThis.localStorage = DOM.speicherBauen();
+  var blatt = zeigen(sp);
+  function gedrueckt() {
+    return blatt.querySelectorAll(".portionen-knopf")
+      .filter(function (k) { return k.getAttribute("aria-pressed") === "true"; })
+      .map(function (k) { return k.textContent; });
+  }
+  var anfangs = gedrueckt();
+  blatt.querySelectorAll(".portionen-knopf")[3].ausloesen("click");
+  pruefe("Portionen: genau der gewaehlte Knopf wird als gedrueckt vorgelesen",
+    [anfangs, gedrueckt()], [["4"], ["8"]]);
+
+  // Ueberfahren hebt die Zutaten der Stufe hervor, im Kochmodus nicht.
+  var zelle = blatt.querySelectorAll("[data-schritt]")[0];
+  function hervor(art) { zelle.ausloesen(art); return blatt.querySelectorAll("td.gekoppelt").length > 1; }
+  var drauf = hervor("mouseenter"), weg = hervor("mouseleave");
+  document.body.classList.add("kochmodus");
+  var imKochmodus = hervor("mouseenter");
+  document.body.classList.remove("kochmodus");
+  pruefe("Kopplung: Ueberfahren hebt hervor und laesst los, im Kochmodus gar nicht",
+    [drauf, weg, imKochmodus], [true, false, false]);
+
+  // Ohne Ruhezeit gibt es keine Kachel "0 Sek ohne Zutun".
+  var knapp = lade("spaetzle");
+  knapp.schritte.forEach(function (s) { delete s.unbeaufsichtigt; });
+  knapp.gefaess = "Topf";
+  var knappZiel = zeigen(knapp);
+  pruefe("Kopf: ohne Ruhezeit keine Nullkachel, und die Ausstattung klebt nicht",
+    [knappZiel.querySelectorAll(".kennzahl-label").map(function (k) { return k.textContent; }),
+     knappZiel.querySelector(".gefaess").textContent],
+    [["Arbeit", "gesamt"], "Ausstattung Topf"]);
+
+  // Der echte Signalgeber an einem nachgebauten Tonkontext.
+  var toene = [], wieder = 0, vibriert = 0;
+  function param() { return { value: 0, exponentialRampToValueAtTime: function () {} }; }
+  var acVorher = globalThis.AudioContext;
+  var navVorher = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  globalThis.AudioContext = function () {
+    return {
+      state: "suspended", currentTime: 0, destination: {},
+      resume: function () { wieder++; this.state = "running"; },
+      createGain: function () { return { gain: param(), connect: function () {} }; },
+      createOscillator: function () {
+        var ton = { frequency: param(), connect: function () {}, stop: function () {},
+                    start: function (t) { toene.push([ton.frequency.value, t]); } };
+        return ton;
+      }
+    };
+  };
+  Object.defineProperty(globalThis, "navigator",
+    { configurable: true, value: { vibrate: function () { vibriert++; } } });
+  var geber = K.signalgeberBauen();
+  geber.vorbereiten();
+  var beimStart = wieder;
+  geber.abgelaufen();
+  if (navVorher) Object.defineProperty(globalThis, "navigator", navVorher); else delete globalThis.navigator;
+  if (acVorher) globalThis.AudioContext = acVorher; else delete globalThis.AudioContext;
+  pruefe("Alarm: Start schaltet den Ton frei, der Ablauf gibt zwei Toene und vibriert",
+    [beimStart, toene, vibriert], [1, [[880, 0], [880, 0.35]], 1]);
+
+  // Gesperrte Ablage: schon der Zugriff auf die Eigenschaft wirft.
+  delete globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage",
+    { configurable: true, get: function () { throw new Error("SecurityError"); } });
+  var wurf = null, titel = null;
+  try { titel = zeigen(sp).querySelector("h1").textContent; } catch (e) { wurf = e.message; }
+  delete globalThis.localStorage;
+  pruefe("Merker: eine gesperrte Ablage haelt die Rezeptseite nicht auf", [wurf, titel], [null, "Spätzle"]);
+  if (ablageVorher) globalThis.localStorage = ablageVorher;
+})();
 
 ladewegPruefen().then(bestandLadewegPruefen).then(seitenPruefen).then(function () {
   console.log(fehler === 0 ? "\nALLE PRUEFUNGEN GRUEN" : "\n" + fehler + " FEHLER");

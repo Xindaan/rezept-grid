@@ -12,20 +12,6 @@ Quelle von T-0071 bis T-0087: Review Oktober 2026, Bericht in
 nachgestellt. "ohne Gate" heisst Einzelstimme — vor dem Umsetzen selbst
 nachstellen.
 
-- **T-0080** **Pruefsuite deckt die Oberflaeche ab.** Mutationstest: 279
-  Mutanten, 115 gefangen (bereinigt um aequivalente 47 %). Die
-  Rechenkerne sind scharf; duenn sind Kochleiste (34 von 43 ueberleben),
-  Stufenliste (18 von 22), `app.start`/URL-Weiche (laeuft nie),
-  Tabellenzellen und der Einkaufs-Schluessel (Einheit und Art je einzeln
-  ungeprueft). Die DOM-Attrappe weicht in sieben gemessenen Punkten vom
-  Browser ab (`getElementById` erfindet Knoten statt `null`, ein
-  disabled-Knopf feuert `click`, kein Bubbling und kein keydown-Versand,
-  `tabIndex` immer 0). Befunde mutation-1 bis -24, planer-9, planer-11.
-  Vorgehen: kein Testbau auf Vorrat. Jeder Fix aus T-0071 bis T-0078
-  bringt seinen Regressionstest an der zustaendigen Grenze mit; hier
-  bleibt, was danach noch offen ist (Attrappe treuer, `app.start`
-  pruefbar). Wert-Huerde je Test.
-
 ## Backlog
 
 - **T-0091** **Vorlage: Vorraete auf der Einkaufsliste.** Bei allen fuenf
@@ -83,6 +69,24 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0080** (2026-12-22) **Pruefsuite deckt die Oberflaeche ab.** Jeder
+  Fix aus T-0077 bis T-0086 brachte seinen Test mit; danach 35 Mutanten
+  aus dem Review an sichtbarem Verhalten nachgestellt. 25 davon ueberlebten
+  noch und sind jetzt rot: Tabellenauslegung und Fuehrungslinie, Mengen der
+  Stufenliste nach dem Neuladen, Hinweise und Anhang, Zeitbalken und
+  Raender der Kochleiste, Alarmton und Vibration, Tastatur beim Abhaken,
+  Portionsknoepfe, Links zur Einkaufsliste, gesperrte Ablage. Attrappe
+  treuer: Bubbling, gesperrte Knoepfe, `tabIndex`, `rowSpan`; ein
+  Selektor, den sie nicht kennt, bricht ab (`[data-schritt]` traf still
+  jeden Knoten). Der Vergleich trennt `undefined`, `NaN` und `null`.
+  Beifang der Browserpruefung: am Telefon trennte tiefer Einzug den Titel
+  ("ausba-cken"), Zeit und Temperatur rutschen jetzt darunter; in allen
+  fuenf Rezepten bei 320 und 375 px gemessen.
+  Bewusst ohne Test, weil ohne sichtbare Folge oder nur am Grenzfall:
+  mutation-10 (Ticker-Aufraeumen), -17 bis -20 (Grenzfaelle Planer,
+  Bruch-Gleichstand, Sortierung, 24-Stunden-Kante) und -22 (Umschaltpunkte
+  im CSS, die misst der Browser). 455 -> 473, 38 Negativproben je rot.
 
 - **T-0085** (2026-12-22) **Wartbarkeit und Doku-Stand.** `el()`,
   Zutatenzeile und Stufenangaben stehen einmal in `js/dom.js` statt je
