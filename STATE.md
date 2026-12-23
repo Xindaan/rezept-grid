@@ -1,6 +1,6 @@
 # STATE.md — rezept-grid
 
-Stand: 2026-12-22. Langtext bis 08.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
+Stand: 2026-12-23. Langtext bis 08.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
 
 ## Ziel
 
@@ -20,11 +20,9 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
   `omelett-mit-pilzen`), Portions-Skalierung, Kochmodus mit Uhr je Stufe,
   Zutaten abhaken, Einkaufsliste, Merker (24 h), Lesehilfe,
   Druck-Stylesheet. Repo oeffentlich, Pages laeuft (T-0009).
-- **Review Oktober 2026 abgearbeitet** (T-0071 bis T-0086, Bericht
-  `docs/review-2026-10.md`). Das letzte Paket (T-0077, T-0080 bis T-0083,
-  T-0085, T-0086) liegt auf dem Branch
-  `claude/review-t0077-t0086-377306`, nicht auf `main` und nicht
-  veroeffentlicht.
+- **Review Oktober 2026 abgearbeitet und veroeffentlicht** (T-0071 bis
+  T-0086, Bericht `docs/review-2026-10.md`), auf `main` gepusht am
+  2026-12-23.
 - **Ein kaputtes Rezept** faellt einzeln aus, mit Meldung; Uebersicht und
   andere Seiten laufen weiter (T-0077).
 - **Auslieferung:** `index.html` traegt je Datei eine Kennung aus dem
@@ -46,17 +44,15 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
 
 ## Bei Dir
 
-- Branch ansehen und zur Veroeffentlichung freigeben. Ansehen lohnt sich
-  bei: Text und Platz der Lesehilfe, Kreise zum Abhaken, groessere
-  Schrift, Einkaufsliste mit aufgerundeten Stueckzahlen.
+- Auf dem Telefon ansehen: Text und Platz der Lesehilfe, Kreise zum
+  Abhaken, groessere Schrift, Einkaufsliste mit aufgerundeten Stueckzahlen.
 - Kochmodus einmal auf dem Telefon: Schirm bleibt an, Ton kommt (T-0076).
 - Vorlagen T-0089 bis T-0094 entscheiden (je mit Empfehlung in TASK.md).
 
 ## Next actions
 
-1. Branch nach Freigabe mergen und veroeffentlichen.
-2. T-0091 Vorraete auf der Einkaufsliste, sobald entschieden.
-3. T-0090 Pruefung vor dem Push, sobald entschieden.
+1. T-0091 Vorraete auf der Einkaufsliste, sobald entschieden.
+2. T-0090 Pruefung vor dem Push, sobald entschieden.
 
 ## Termine
 
