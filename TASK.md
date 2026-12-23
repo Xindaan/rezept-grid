@@ -45,13 +45,6 @@ nachstellen.
   an der alte Fassungen haengenbleiben koennen. Empfehlung: (a), bis der
   Fall in der Kueche wirklich auftritt.
 
-- **T-0090** **Pruefung vor dem Push erzwingen (Vorlage, wartet auf
-  Entscheidung).** Die Kette "bauen, pruefen, pushen" steht nur in der
-  README (architektur-3). Optionen: (a) so lassen; (b) versionierter
-  Git-Hook `pre-push`, einmalig per `git config core.hooksPath` aktiviert;
-  (c) GitHub Action, meldet erst nach dem Veroeffentlichen. Empfehlung:
-  (b), denn seit T-0086 faellt auch eine vergessene Kennung dort auf.
-
 - **T-0087** **Planer: qualitaetskritische Stufen spaet legen (Idee).**
   Der Planer legt jede Stufe so frueh wie moeglich: Roestzwiebeln 25 Min
   vor dem Anrichten, Spaetzle-Wasser 20 Min vor dem Schaben (daten-6,
@@ -60,6 +53,15 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0090** (2026-12-23) **Pruefung vor dem Push erzwungen.** Option (b)
+  nach Freigabe 23.12. (Maintainer: rezept-grid "alles frei"; Wahl nach
+  Empfehlung). Versionierter Hook `.githooks/pre-push`: je gepushtem
+  Commit `git archive` in einen Wegwerf-Ordner, dort `pruefe-grid.js`;
+  rot bricht ab. Aktiviert per `git config core.hooksPath .githooks`
+  (lokal gesetzt, README). Probe: HEAD gruen; Commit mit falscher
+  Kennung rot, echter Push an ein Test-Ziel abgelehnt; sauberer Commit
+  bei schmutzigem Baum gruen; Zweig loeschen laeuft durch.
 
 - **T-0091** (2026-12-23) **Vorraete auf der Einkaufsliste.** Umgesetzt
   Option (a) nach Freigabe 23.12. (Maintainer: rezept-grid "alles frei";

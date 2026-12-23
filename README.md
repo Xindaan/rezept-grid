@@ -105,6 +105,17 @@ neu, statt alte und neue zu mischen. Auch nach Änderungen unter `js/` und
 `css/` das Skript laufen lassen; `pruefe-grid.js` meldet es, wenn eine
 Kennung nicht passt.
 
+**Prüfung vor dem Push (T-0090):** `.githooks/pre-push` entpackt jeden
+gepushten Commit in einen Wegwerf-Ordner und fährt dort
+`node tools/pruefe-grid.js`; rot bricht den Push ab. Geprüft wird der
+Commit, nicht der Arbeitsbaum. Einmal je Klon aktivieren:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Notfalls umgehen mit `git push --no-verify`.
+
 Alle Pfade in der App sind relativ, die Seite funktioniert deshalb sowohl
 im Unterverzeichnis von Pages als auch per Doppelklick auf
 `index.html`.

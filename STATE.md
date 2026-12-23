@@ -35,8 +35,8 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
 
 ## Live-Risiken / Stolpersteine
 
-- Wer Dateien aendert und das Bauen vergisst, liefert alte Fassungen aus.
-  Die Pruefung meldet es, aber nichts erzwingt sie vor dem Push (T-0090).
+- Neuer Klon ohne `git config core.hooksPath .githooks`: dann laeuft die
+  Pruefung vor dem Push nicht (T-0090, README).
 - Umschaltpunkte im CSS und echter Umbruch sind nur im Browser messbar,
   nicht in der Pruefung (T-0080).
 - Wake Lock und Alarmton sind nur am Nachbau belegt, endgueltig nur auf
@@ -51,7 +51,7 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
 
 ## Next actions
 
-1. T-0090 Pruefung vor dem Push (pre-push-Hook), freigegeben 23.12.
+1. Vorlagen T-0089, T-0092 bis T-0094, sobald entschieden.
 
 ## Termine
 
@@ -59,10 +59,10 @@ keine
 
 ## Letzte Done
 
+- T-0090 Pruefung vor dem Push per pre-push-Hook (2026-12-23)
 - T-0091 Vorrat auf der Einkaufsliste, Leitungswasser raus (2026-12-23)
 - T-0080 Pruefsuite: Oberflaeche geprueft, Attrappe treuer (2026-12-22)
 - T-0085 Gemeinsame Bausteine in `js/dom.js`, Doku auf Stand (2026-12-22)
 - T-0082 Lesehilfe, Klartext, Schriftgroessen, Abhak-Kreis (2026-12-22)
-- T-0083 Mengenanzeige und zusammengefasste Einkaufsliste (2026-12-22)
 
 <!-- snapshot-ende -->
