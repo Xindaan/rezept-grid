@@ -28,7 +28,7 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
 - **Auslieferung:** `index.html` traegt je Datei eine Kennung aus dem
   Inhalt. Nach jeder Aenderung an `js/`, `css/` oder `rezepte/`:
   `node tools/build-manifest.js`, `index.html` mit committen (T-0086).
-- **Pruefung:** `node tools/pruefe-grid.js` — 473 gruen (2026-12-22).
+- **Pruefung:** `node tools/pruefe-grid.js` — 487 gruen (2026-12-23).
   Prueft Schema, Layout, Zeitplan, Manifest, Kennungen und per
   `tools/dom-attrappe.js` die DOM-Schicht.
 - Vorschau: `python3 -m http.server 8412 --bind 127.0.0.1`.
@@ -47,12 +47,11 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
 - Auf dem Telefon ansehen: Text und Platz der Lesehilfe, Kreise zum
   Abhaken, groessere Schrift, Einkaufsliste mit aufgerundeten Stueckzahlen.
 - Kochmodus einmal auf dem Telefon: Schirm bleibt an, Ton kommt (T-0076).
-- Vorlagen T-0089 bis T-0094 entscheiden (je mit Empfehlung in TASK.md).
+- Vorlagen T-0089, T-0092 bis T-0094 entscheiden (je mit Empfehlung in TASK.md).
 
 ## Next actions
 
-1. T-0091 Vorraete auf der Einkaufsliste, sobald entschieden.
-2. T-0090 Pruefung vor dem Push, sobald entschieden.
+1. T-0090 Pruefung vor dem Push (pre-push-Hook), freigegeben 23.12.
 
 ## Termine
 
@@ -60,10 +59,10 @@ keine
 
 ## Letzte Done
 
+- T-0091 Vorrat auf der Einkaufsliste, Leitungswasser raus (2026-12-23)
 - T-0080 Pruefsuite: Oberflaeche geprueft, Attrappe treuer (2026-12-22)
 - T-0085 Gemeinsame Bausteine in `js/dom.js`, Doku auf Stand (2026-12-22)
 - T-0082 Lesehilfe, Klartext, Schriftgroessen, Abhak-Kreis (2026-12-22)
 - T-0083 Mengenanzeige und zusammengefasste Einkaufsliste (2026-12-22)
-- T-0081 Barrierefreiheit: Kontraste, Namen, Fokus (2026-12-22)
 
 <!-- snapshot-ende -->

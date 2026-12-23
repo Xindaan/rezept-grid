@@ -53,7 +53,9 @@
     menge_bis:  { typ: "zahl", null: true },
     einheit:    { typ: "text", pflicht: "angabe", null: true },
     notiz:      { typ: "text", null: true },
-    skalieren:  { typ: "wahrheitswert" }
+    skalieren:  { typ: "wahrheitswert" },
+    vorrat:     { typ: "wahrheitswert" },
+    einkaufen:  { typ: "wahrheitswert" }
   };
   var SCHRITT = {
     id:             { typ: "text", pflicht: "tragend", muster: new RegExp("^s-" + KEBAB + "$"), form: "s-kebab-case" },

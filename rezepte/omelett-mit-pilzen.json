@@ -32,6 +32,7 @@
     },
     {
       "id": "z-oel-1",
+      "vorrat": true,
       "name": "Sonnenblumenöl",
       "menge": 1,
       "einheit": "EL",
@@ -39,6 +40,7 @@
     },
     {
       "id": "z-salz-2",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "Prise",
@@ -47,6 +49,7 @@
     },
     {
       "id": "z-zucker",
+      "vorrat": true,
       "name": "Zucker",
       "menge": 1,
       "einheit": "Prise",
@@ -62,6 +65,7 @@
     },
     {
       "id": "z-salz-1",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "Prise",
@@ -70,6 +74,7 @@
     },
     {
       "id": "z-pfeffer",
+      "vorrat": true,
       "name": "Schwarzer Pfeffer",
       "menge": 1,
       "einheit": "Prise",
@@ -85,6 +90,7 @@
     },
     {
       "id": "z-oel-2",
+      "vorrat": true,
       "name": "Sonnenblumenöl",
       "menge": 1,
       "einheit": "EL",

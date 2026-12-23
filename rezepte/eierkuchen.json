@@ -20,6 +20,7 @@
     },
     {
       "id": "z-zucker",
+      "vorrat": true,
       "name": "Zucker",
       "menge": 1,
       "einheit": "EL",
@@ -27,6 +28,7 @@
     },
     {
       "id": "z-salz",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "Prise",
@@ -56,6 +58,7 @@
     },
     {
       "id": "z-butterschmalz",
+      "vorrat": true,
       "name": "Butterschmalz",
       "menge": null,
       "einheit": null,

@@ -14,15 +14,6 @@ nachstellen.
 
 ## Backlog
 
-- **T-0091** **Vorlage: Vorraete auf der Einkaufsliste.** Bei allen fuenf
-  Rezepten sind 13 von 34 Zeilen Salz, Zucker, Pfeffer, Wasser und
-  Kochfett.
-  Optionen: (a) neues Schemafeld `vorrat: true` an der Zutat, die Liste
-  sammelt diese Posten unten unter „Vorrat pruefen", ohne Mengen; (b) feste
-  Namensliste in `js/einkauf.js`; (c) so lassen.
-  Empfehlung: (a), Leitungswasser faellt dabei ganz weg. Preis: ein neues
-  Feld in fuenf Rezepten und im Waechter. (daten-11, architektur-5)
-
 - **T-0092** **Vorlage: Omelett-Hinweis mit fester Menge.** „1–2 EL
   Schmand" waechst bei zwei Omeletts nicht mit (mengen-10). Optionen: (a)
   „etwas Schmand" schreiben; (b) als Zutat mit Menge fuehren. Empfehlung:
@@ -69,6 +60,17 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0091** (2026-12-23) **Vorraete auf der Einkaufsliste.** Umgesetzt
+  Option (a) nach Freigabe 23.12. (Maintainer: rezept-grid "alles frei";
+  Wahl nach Empfehlung). Zutatenfelder `vorrat: true` (je Name einmal
+  ohne Menge unter "Vorrat prüfen", eigene Liste mit eigenem
+  Merker-Schluessel) und `einkaufen: false` (Leitungswasser fehlt).
+  Markiert: Salz, Pfeffer, Zucker in Loeffeln, Oel in Loeffeln,
+  Butterschmalz ohne Menge; 60 g Zucker und 1 kg Butterschmalz bleiben
+  Einkauf. Alle fuenf Rezepte: 23 Einkaufsposten, 6 Vorrat, kein Wasser.
+  Schema, Doku (schema.md, konvertierung.md, README). 473 -> 487 Pruefungen,
+  9 Negativproben je rot; Browser 390 px ohne Konsolenfehler.
 
 - **T-0080** (2026-12-22) **Pruefsuite deckt die Oberflaeche ab.** Jeder
   Fix aus T-0077 bis T-0086 brachte seinen Test mit; danach 35 Mutanten

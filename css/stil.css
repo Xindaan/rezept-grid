@@ -870,6 +870,11 @@ body.kochmodus .zurueck-link { visibility: hidden; }
 .einkauf-posten.abgehakt .posten-name,
 .einkauf-posten.abgehakt .posten-menge { text-decoration: line-through; }
 
+.einkauf-vorrat-titel {
+  margin: 0 0 .5rem;
+  font-size: 1rem;
+}
+
 .einkauf-hinweis {
   color: var(--gedaempft);
   font-size: .8rem;

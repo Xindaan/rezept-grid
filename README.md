@@ -36,6 +36,9 @@ Dann http://localhost:8412 aufrufen.
   umgerechnet, Gezähltes wie Eier auf ganze aufgerundet), je Rezept lässt sich
   die Portionszahl einstellen (Vorgabe: die zuletzt am Rezept gewählte),
   Posten lassen sich abhaken; die Haken gelten nur für diese Auswahl.
+  Salz, Pfeffer, Zucker in Löffeln und Kochfett stehen ohne Menge unten
+  unter „Vorrat prüfen" (Zutatenfeld `vorrat: true`), Leitungswasser fehlt
+  (`einkaufen: false`).
   Die Auswahl steht in der URL — die Liste ist damit teilbar und
   übersteht ein Neuladen. Rezepte aus dem Link, die es nicht gibt,
   werden genannt.

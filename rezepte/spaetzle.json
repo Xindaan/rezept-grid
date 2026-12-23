@@ -27,6 +27,7 @@
     },
     {
       "id": "z-wasser",
+      "einkaufen": false,
       "name": "Wasser",
       "menge": 150,
       "einheit": "ml",
@@ -34,6 +35,7 @@
     },
     {
       "id": "z-salz",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "TL",
@@ -48,6 +50,7 @@
     },
     {
       "id": "z-kochwasser",
+      "einkaufen": false,
       "name": "Wasser",
       "menge": 4,
       "einheit": "l",
@@ -56,6 +59,7 @@
     },
     {
       "id": "z-kochsalz",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "EL",

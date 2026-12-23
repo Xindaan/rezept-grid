@@ -1036,6 +1036,24 @@
     liste.setAttribute("aria-label", "Einkaufsliste");
     liste.dataset.merker = E.hakenSchluessel(auswahl.map(function (a) { return a.rezept.id; }));
 
+    // Vorrat (T-0091): eigene Liste unter eigener Ueberschrift, ohne
+    // Mengen, mit eigenem Merker-Schluessel — einkaufSichern schreibt je
+    // Liste, eine gemeinsame Ablage wuerde sich gegenseitig ueberschreiben.
+    var vorrat = el("section", "einkauf-vorrat");
+    vorrat.appendChild(el("h2", "einkauf-vorrat-titel", "Vorrat prüfen"));
+    var vorratListe = el("ul", "einkauf-liste");
+    vorratListe.setAttribute("role", "group");
+    vorratListe.setAttribute("aria-label", "Vorrat prüfen");
+    vorratListe.dataset.merker = liste.dataset.merker + "|vorrat";
+    vorrat.appendChild(vorratListe);
+
+    function listenSchreiben() {
+      var alle = E.listeBauen(auswahl);
+      postenSchreiben(liste, alle.filter(function (p) { return !p.vorrat; }));
+      postenSchreiben(vorratListe, alle.filter(function (p) { return p.vorrat; }));
+      vorrat.hidden = vorratListe.children.length === 0;
+    }
+
     // Je Rezept die Portionszahl einstellbar — die Liste soll das
     // abbilden, was tatsaechlich gekocht wird, nicht die Basisgroesse.
     var quellen = el("section", "einkauf-quellen");
@@ -1053,7 +1071,7 @@
         // und der einzige Hinweis war ein Fehler in der Konsole.
         // Nur die Mengen fortschreiben — Haken, Scrollposition und Fokus
         // bleiben, wo sie sind.
-        postenSchreiben(liste, E.listeBauen(auswahl));
+        listenSchreiben();
         // Die Auswahl steht in der URL, damit die Liste teilbar bleibt
         // und ein Neuladen sie nicht verliert.
         var text = E.auswahlSchreiben(auswahl.map(function (a) {
@@ -1065,14 +1083,16 @@
     });
     ziel.appendChild(quellen);
 
-    postenSchreiben(liste, E.listeBauen(auswahl));
+    listenSchreiben();
     ziel.appendChild(liste);
+    ziel.appendChild(vorrat);
 
     var hinweis = el("p", "einkauf-hinweis",
       "Gleicher Name und gleiche Einheit werden addiert, Eier, Dosen und " +
       "andere Stücke auf ganze aufgerundet. Feste Mengen (fix) wachsen nicht " +
       "mit der Portionszahl und werden nicht summiert — dort steht der " +
-      "größte Bedarf.");
+      "größte Bedarf. Was meist im Haus ist (Salz, Pfeffer, Öl), steht " +
+      "ohne Menge unter „Vorrat prüfen“; Leitungswasser fehlt.");
     ziel.appendChild(hinweis);
   }
 

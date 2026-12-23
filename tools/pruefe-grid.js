@@ -121,6 +121,10 @@ var testdaten = fs.readdirSync(testdatenOrdner).filter(function (d) { return d.e
     'Zutat "z-mehl": menge ist nicht eine Zahl', true],
   ["skalieren als Text", function (r) { r.zutaten[0].skalieren = "false"; },
     'Zutat "z-mehl": skalieren ist nicht true oder false', true],
+  ["vorrat als Text (T-0091)", function (r) { r.zutaten[0].vorrat = "ja"; },
+    'Zutat "z-mehl": vorrat ist nicht true oder false', true],
+  ["einkaufen als Zahl (T-0091)", function (r) { r.zutaten[0].einkaufen = 0; },
+    'Zutat "z-mehl": einkaufen ist nicht true oder false', true],
   ["portionen 0", function (r) { r.portionen = 0; }, "portionen ist nicht größer als 0", true],
   ["Tippfehler skaliern", function (r) { r.zutaten[0].skaliern = false; },
     'Zutat "z-mehl": unbekanntes Feld "skaliern"', false],
@@ -723,9 +727,16 @@ pruefe("Einkauf: gleicher Name + gleiche Einheit werden addiert",
   posten(liste, "Butter", "g")[0].menge, 50);
 pruefe("Einkauf: Eier aus beiden Rezepten zusammen",
   posten(liste, "Eier", null)[0].menge, 9);
-pruefe("Einkauf: Wasser bleibt getrennt (skaliert vs. fix)",
-  posten(liste, "Wasser").map(function (p) { return [p.einheit, p.menge, p.fix]; }),
-  [["ml", 150, false], ["l", 4, true]]);  // 150 ml seit T-0084
+// Skaliert und fix bleiben getrennt. Am Bestand war das das Wasser der
+// Spaetzle; das steht seit T-0091 nicht mehr auf der Liste, deshalb hier
+// ein Nachbau mit denselben Zahlen.
+var getrennt = { id: "g", titel: "G", portionen: 4, zutaten: [
+  { id: "z-a", name: "Bruehe", menge: 150, einheit: "ml" },
+  { id: "z-b", name: "Bruehe", menge: 4, einheit: "l", skalieren: false }] };
+pruefe("Einkauf: skaliert und fix bleiben getrennt",
+  posten(EK.listeBauen([{ rezept: getrennt, portionen: 4 }]), "Bruehe")
+    .map(function (p) { return [p.einheit, p.menge, p.fix]; }),
+  [["ml", 150, false], ["l", 4, true]]);
 pruefe("Einkauf: mengenlose Zutat einmal, ohne Menge",
   (function () {
     var m = posten(liste, "Muskatnuss");
@@ -733,11 +744,12 @@ pruefe("Einkauf: mengenlose Zutat einmal, ohne Menge",
   })(), [1, true, 2]);
 pruefe("Einkauf: jeder Posten kennt seine Rezepte",
   posten(liste, "Butter", "g")[0].quellen.sort(), ["Maultaschen", "Spätzle"]);
-pruefe("Einkauf: alphabetisch sortiert",
-  liste.map(function (p) { return p.name; }).join("|") ===
-  liste.map(function (p) { return p.name; }).sort(function (a, b) {
-    return a.localeCompare(b, "de");
-  }).join("|"), true);
+pruefe("Einkauf: alphabetisch sortiert, der Vorrat dahinter (T-0091)",
+  [false, true].map(function (v) {
+    var namen = liste.filter(function (p) { return p.vorrat === v; }).map(function (p) { return p.name; });
+    return namen.join("|") === namen.slice().sort(function (a, b) { return a.localeCompare(b, "de"); }).join("|");
+  }).concat([liste.map(function (p) { return p.vorrat; }).indexOf(true) ===
+    liste.length - liste.filter(function (p) { return p.vorrat; }).length]), [true, true, true]);
 
 // Portionen wirken: doppelte Portionszahl verdoppelt die skalierten Mengen,
 // laesst die festen aber stehen.
@@ -747,13 +759,14 @@ pruefe("Einkauf: Portionen verdoppeln die skalierte Menge",
   [posten(einfach, "Spätzlemehl", "g")[0].menge, posten(doppelt, "Spätzlemehl", "g")[0].menge],
   [400, 800]);
 pruefe("Einkauf: feste Menge bleibt bei Portionswechsel gleich",
-  [posten(einfach, "Wasser", "l")[0].menge, posten(doppelt, "Wasser", "l")[0].menge],
-  [4, 4]);
+  [4, 8].map(function (n) {
+    return posten(EK.listeBauen([{ rezept: getrennt, portionen: n }]), "Bruehe", "l")[0].menge;
+  }), [4, 4]);
 // Dasselbe Rezept zweimal mit fester Menge: kein Aufsummieren.
 pruefe("Einkauf: feste Mengen werden nicht summiert, nur das Maximum zaehlt",
   posten(EK.listeBauen([
-    { rezept: sp, portionen: 4 }, { rezept: sp, portionen: 8 }
-  ]), "Wasser", "l")[0].menge, 4);
+    { rezept: getrennt, portionen: 4 }, { rezept: getrennt, portionen: 8 }
+  ]), "Bruehe", "l")[0].menge, 4);
 
 // --- Spannen addieren sich als Spanne (T-0057) ------------------------
 // "1 EL" plus "1-2 EL" ist "2-3 EL". Vorher trug die Zutat ohne Spanne
@@ -797,7 +810,7 @@ pruefe("Einkauf: feste Mengen werden nicht summiert, nur das Maximum zaehlt",
   // sonst wandern sie in die Anzeige und in jeden Vergleich.
   pruefe("Einkauf: der Posten traegt keine Rechenreste",
     Object.keys(EK.listeBauen([{ rezept: mitSpanne, portionen: 4 }])[0]).sort(),
-    ["einheit", "fix", "menge", "menge_bis", "mengenlos", "name", "quellen", "schluessel"]);
+    ["einheit", "fix", "menge", "menge_bis", "mengenlos", "name", "quellen", "schluessel", "vorrat"]);
 })();
 
 // Die Auswahl steht in der URL und ist damit Eingabe von aussen.
@@ -850,11 +863,55 @@ pruefe("Einkauf: Auswahl in die URL schreiben",
 
 pruefe("Einkauf: leere Auswahl ergibt leere Liste", EK.listeBauen([]), []);
 
+// --- Vorrat und Leitungswasser (T-0091) -------------------------------
+// Salz, Pfeffer, Zucker in Loeffeln und Kochfett sind ein Blick in den
+// Schrank, keine Rechnung: je Name ein Posten ohne Menge, hinter dem
+// Einkauf. Leitungswasser (`einkaufen: false`) kauft niemand.
+(function () {
+  function rz(titel, zutaten) { return { rezept: { titel: titel, portionen: 2, zutaten: zutaten }, portionen: 2 }; }
+  var a = rz("A", [
+    { name: "Salz", menge: 1, einheit: "Prise", skalieren: false, vorrat: true },
+    { name: "Salz", menge: 1, einheit: "TL", vorrat: true },
+    { name: "Zucker", menge: 60, einheit: "g" },
+    { name: "Wasser", menge: 150, einheit: "ml", einkaufen: false }]);
+  var b = rz("B", [
+    { name: "Salz", menge: null, einheit: null, vorrat: true },
+    { name: "Zucker", menge: 1, einheit: "EL", vorrat: true },
+    { name: "Mehl", menge: 200, einheit: "g" }]);
+  var l = EK.listeBauen([a, b]);
+  pruefe("Einkauf/T-0091: Reihenfolge, Vorrat ohne Menge, Wasser fehlt",
+    l.map(function (p) { return [p.name, p.vorrat, p.menge, p.einheit, p.quellen.join("+")]; }),
+    [["Mehl", false, 200, "g", "B"], ["Zucker", false, 60, "g", "A"],
+     ["Salz", true, null, null, "A+B"], ["Zucker", true, null, null, "B"]]);
+  pruefe("Einkauf/T-0091: Vorrat traegt kein fix",
+    l.filter(function (p) { return p.vorrat; }).map(function (p) { return p.fix; }), [false, false]);
+
+  // Am Bestand, alle fuenf Rezepte: kein Wasser, Salz und Pfeffer nur als
+  // Vorrat, der Einkauf ohne Loeffelposten von Gewuerzen.
+  var alle = ["eierkuchen", "maultaschen", "omelett-mit-pilzen", "pfannkuchen", "spaetzle"]
+    .map(function (id) { var r = ladeRezept(id); return { rezept: r, portionen: r.portionen }; });
+  var bestand = EK.listeBauen(alle);
+  function namen(v) { return bestand.filter(function (p) { return p.vorrat === v; }).map(function (p) { return p.name; }); }
+  pruefe("Einkauf/T-0091: Bestand ohne Wasser", posten(bestand, "Wasser").length, 0);
+  pruefe("Einkauf/T-0091: Bestand, Vorrat",
+    namen(true), ["Butterschmalz", "Olivenöl", "Salz", "Schwarzer Pfeffer", "Sonnenblumenöl", "Zucker"]);
+  pruefe("Einkauf/T-0091: Bestand, gekauft wird kein Salz, Pfeffer, Oel",
+    namen(false).filter(function (n) { return /Salz|Pfeffer|öl$/.test(n); }), []);
+  pruefe("Einkauf/T-0091: Bestand, Butterschmalz und Zucker mit Menge bleiben Einkauf",
+    ["Butterschmalz", "Zucker"].map(function (n) {
+      return bestand.filter(function (p) { return p.name === n && !p.vorrat; }).map(function (p) { return p.menge + " " + p.einheit; });
+    }), [["1 kg"], ["60 g"]]);
+})();
+
 // --- Einkaufsliste streng und ehrlich (T-0075) ------------------------
 // Feste Mengen: innerhalb eines Rezepts Summe, ueber Rezepte Maximum
 // (mengen-1). Am Bestand: das Omelett hat zwei Zeilen "1 Prise Salz".
 (function () {
+  // Seit T-0091 ist das Salz des Omeletts Vorrat ohne Menge; die Regel
+  // gilt weiter fuer alles Feste, das gekauft wird. Deshalb das Omelett
+  // ohne Vorrat-Marke.
   var om = ladeRezept("omelett-mit-pilzen");
+  om.zutaten.forEach(function (z) { delete z.vorrat; });
   pruefe("Einkauf/T-0075: zwei feste Zeilen im selben Rezept summieren",
     posten(EK.listeBauen([{ rezept: om, portionen: om.portionen }]), "Salz", "Prise")[0].menge, 2);
   pruefe("Einkauf/T-0075: ueber zwei Rezepte bleibt es beim groessten Bedarf",
@@ -1461,6 +1518,45 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
   pruefe("Kennzahlen/DOM: Pfannkuchen",
     kacheln("pfannkuchen"),
     ["Arbeit=53 Min", "ohne Zutun=1 Std 37 Min", "gesamt=2 Std 30 Min"]);  // Formen 8 Min Arbeit, Nachgehen von allein (T-0084)
+})();
+
+// --- 5a2b. Vorrat als eigene Liste (T-0091) ---------------------------
+// Echtes einkaufRendern: der Vorrat steht unter eigener Ueberschrift,
+// ohne Mengen, behaelt beim Portionswechsel seine Haken und hat einen
+// eigenen Merker-Schluessel. Ohne Vorrat-Zutaten bleibt der Abschnitt
+// verborgen.
+(function () {
+  var sp = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, "spaetzle.json"), "utf8"));
+  var mt = JSON.parse(fs.readFileSync(path.join(rezeptOrdner, "maultaschen.json"), "utf8"));
+  var ziel = DOM.knotenBauen("div");
+  R.einkaufRendern([{ rezept: sp, portionen: 4 }, { rezept: mt, portionen: 4 }], ziel);
+  var bereich = ziel.querySelector(".einkauf-vorrat");
+  var listen = ziel.querySelectorAll(".einkauf-liste");
+  function namen(liste) {
+    return liste.querySelectorAll(".posten-name").map(function (n) { return n.textContent; });
+  }
+  pruefe("Einkauf/DOM/T-0091: Abschnitt mit Ueberschrift, sichtbar",
+    [!!bereich, bereich && bereich.querySelector("h2").textContent, bereich && bereich.hidden],
+    [true, "Vorrat prüfen", false]);
+  pruefe("Einkauf/DOM/T-0091: Vorrat-Posten ohne Menge",
+    [namen(listen[1]), listen[1].querySelectorAll(".posten-menge").map(function (m) { return m.textContent; })],
+    [["Olivenöl", "Salz", "Schwarzer Pfeffer"], ["", "", ""]]);
+  pruefe("Einkauf/DOM/T-0091: kein Salz und kein Wasser im Einkauf",
+    namen(listen[0]).filter(function (n) { return n === "Salz" || n === "Wasser"; }), []);
+  pruefe("Einkauf/DOM/T-0091: eigener Merker-Schluessel",
+    [listen[1].dataset.merker === listen[0].dataset.merker + "|vorrat"], [true]);
+  listen[1].querySelectorAll(".einkauf-posten")[1].ausloesen("click");
+  ziel.querySelectorAll(".portionen-knopf")[3].ausloesen("click");
+  pruefe("Einkauf/DOM/T-0091: Haken im Vorrat ueberlebt den Portionswechsel",
+    listen[1].querySelectorAll(".einkauf-posten.abgehakt").map(function (li) {
+      return li.querySelector(".posten-name").textContent;
+    }), ["Salz"]);
+
+  var ohne = DOM.knotenBauen("div");
+  R.einkaufRendern([{ rezept: { id: "x", titel: "X", portionen: 2, zutaten: [
+    { id: "z-mehl", name: "Mehl", menge: 100, einheit: "g" }] }, portionen: 2 }], ohne);
+  pruefe("Einkauf/DOM/T-0091: ohne Vorrat bleibt der Abschnitt verborgen",
+    ohne.querySelector(".einkauf-vorrat").hidden, true);
 })();
 
 // --- 5a5b. Die Spaltenbreiten landen wirklich im DOM (T-0055) --------

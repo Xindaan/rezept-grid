@@ -58,6 +58,8 @@ Alle Felder optional, aber wenn eine fremde Vorlage benutzt wurde, ist
 | `einheit` | string\|null | ja | `"g"`, `"ml"`, `"EL"`, `"TL"`, `"Zehe"`, `"Blatt"`, `"Bund"`, `"Prise"`, …; `null` in zwei Faellen: mengenlose Zutat (`menge` ist `null`) **oder** reine Stueckzahl (`4` + `"Eier"` — keine Einheit noetig) |
 | `notiz` | string\|null | nein | Zustand/Vorbereitung: `"fein gewuerfelt"`, `"zum Servieren"` |
 | `skalieren` | boolean | nein | Default `true`. `false` = Menge bleibt bei Portionswechsel fix (Lorbeer, Salzwasser) |
+| `vorrat` | boolean | nein | Default `false`. `true` = meist im Haus (Salz, Pfeffer, Zucker in Loeffeln, Kochfett in Loeffeln). Die Einkaufsliste fuehrt es je Name einmal ohne Menge unter „Vorrat prüfen“. Im Grid aendert sich nichts. Nicht fuer Mengen, die man kauft (60 g Zucker, 1 kg Butterschmalz). |
+| `einkaufen` | boolean | nein | Default `true`. `false` = steht nie auf der Einkaufsliste (Leitungswasser). |
 
 **Skalierung und Rundung** (implementiert in `js/portionen.js`): Beim
 Portionswechsel wird `menge` (und `menge_bis`) mit

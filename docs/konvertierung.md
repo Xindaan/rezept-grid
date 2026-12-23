@@ -68,6 +68,12 @@ Kochwasser, Salz fürs Kochwasser, Lorbeerblatt, eine Prise, Frittierfett.
 Diese Mengen hängen am Topf, nicht an der Portionszahl. Sie bekommen im
 Grid die Marke „fix".
 
+**4a. `vorrat: true` und `einkaufen: false` für die Einkaufsliste.**
+Salz, Pfeffer, Zucker in Löffeln und Kochfett in Löffeln bekommen
+`vorrat: true`: die Liste nennt sie ohne Menge unter „Vorrat prüfen".
+Was man in Mengen kauft (60 g Zucker, 1 kg Butterschmalz), bleibt ohne
+Marke. Leitungswasser bekommt `einkaufen: false` und fehlt auf der Liste.
+
 **5. Dauer gehört zum Schritt.**
 `dauer_s` in Sekunden, nie kumulativ. `null` heißt „ohne Zeit"
 (abschmecken, servieren). `unbeaufsichtigt: true` bei allem, was von
@@ -242,7 +248,8 @@ Regeln, die dabei zaehlen:
 
 4. Setze skalieren: false bei allem, was nicht mit der Portionszahl
    waechst — Kochwasser, Salz fuers Kochwasser, Lorbeer, eine Prise,
-   Frittierfett.
+   Frittierfett. Setze vorrat: true bei Salz, Pfeffer, Zucker in
+   Loeffeln und Kochfett in Loeffeln, einkaufen: false bei Leitungswasser.
 
 5. dauer_s in Sekunden je Schritt, nie kumulativ, null wenn die Stufe
    wirklich keine Zeit kostet (nicht: "weiss ich nicht"). Setze

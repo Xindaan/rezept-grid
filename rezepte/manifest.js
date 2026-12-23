@@ -1,7 +1,7 @@
 // GENERIERT von tools/build-manifest.js — nicht von Hand bearbeiten.
 // Quelle der Wahrheit sind die .json-Dateien in diesem Ordner.
 window.REZEPTE = window.REZEPTE || {};
-window.REZEPTE_STAND = "2026-11-04";
+window.REZEPTE_STAND = "2026-12-23";
 
 window.REZEPTE["eierkuchen"] = {
   "schema": 1,
@@ -30,6 +30,7 @@ window.REZEPTE["eierkuchen"] = {
     },
     {
       "id": "z-zucker",
+      "vorrat": true,
       "name": "Zucker",
       "menge": 1,
       "einheit": "EL",
@@ -37,6 +38,7 @@ window.REZEPTE["eierkuchen"] = {
     },
     {
       "id": "z-salz",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "Prise",
@@ -66,6 +68,7 @@ window.REZEPTE["eierkuchen"] = {
     },
     {
       "id": "z-butterschmalz",
+      "vorrat": true,
       "name": "Butterschmalz",
       "menge": null,
       "einheit": null,
@@ -186,6 +189,7 @@ window.REZEPTE["maultaschen"] = {
     },
     {
       "id": "z-oel",
+      "vorrat": true,
       "name": "Olivenöl",
       "menge": 1,
       "einheit": "EL",
@@ -193,6 +197,7 @@ window.REZEPTE["maultaschen"] = {
     },
     {
       "id": "z-salz-teig",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "TL",
@@ -270,6 +275,7 @@ window.REZEPTE["maultaschen"] = {
     },
     {
       "id": "z-salz-fuellung",
+      "vorrat": true,
       "name": "Salz",
       "menge": null,
       "einheit": null,
@@ -277,6 +283,7 @@ window.REZEPTE["maultaschen"] = {
     },
     {
       "id": "z-pfeffer",
+      "vorrat": true,
       "name": "Schwarzer Pfeffer",
       "menge": null,
       "einheit": null,
@@ -406,6 +413,7 @@ window.REZEPTE["omelett-mit-pilzen"] = {
     },
     {
       "id": "z-oel-1",
+      "vorrat": true,
       "name": "Sonnenblumenöl",
       "menge": 1,
       "einheit": "EL",
@@ -413,6 +421,7 @@ window.REZEPTE["omelett-mit-pilzen"] = {
     },
     {
       "id": "z-salz-2",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "Prise",
@@ -421,6 +430,7 @@ window.REZEPTE["omelett-mit-pilzen"] = {
     },
     {
       "id": "z-zucker",
+      "vorrat": true,
       "name": "Zucker",
       "menge": 1,
       "einheit": "Prise",
@@ -436,6 +446,7 @@ window.REZEPTE["omelett-mit-pilzen"] = {
     },
     {
       "id": "z-salz-1",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "Prise",
@@ -444,6 +455,7 @@ window.REZEPTE["omelett-mit-pilzen"] = {
     },
     {
       "id": "z-pfeffer",
+      "vorrat": true,
       "name": "Schwarzer Pfeffer",
       "menge": 1,
       "einheit": "Prise",
@@ -459,6 +471,7 @@ window.REZEPTE["omelett-mit-pilzen"] = {
     },
     {
       "id": "z-oel-2",
+      "vorrat": true,
       "name": "Sonnenblumenöl",
       "menge": 1,
       "einheit": "EL",
@@ -609,6 +622,7 @@ window.REZEPTE["pfannkuchen"] = {
     },
     {
       "id": "z-zucker-hefe",
+      "vorrat": true,
       "name": "Zucker",
       "menge": 1,
       "einheit": "TL",
@@ -659,6 +673,7 @@ window.REZEPTE["pfannkuchen"] = {
     },
     {
       "id": "z-salz",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "Prise",
@@ -820,6 +835,7 @@ window.REZEPTE["spaetzle"] = {
     },
     {
       "id": "z-wasser",
+      "einkaufen": false,
       "name": "Wasser",
       "menge": 150,
       "einheit": "ml",
@@ -827,6 +843,7 @@ window.REZEPTE["spaetzle"] = {
     },
     {
       "id": "z-salz",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "TL",
@@ -841,6 +858,7 @@ window.REZEPTE["spaetzle"] = {
     },
     {
       "id": "z-kochwasser",
+      "einkaufen": false,
       "name": "Wasser",
       "menge": 4,
       "einheit": "l",
@@ -849,6 +867,7 @@ window.REZEPTE["spaetzle"] = {
     },
     {
       "id": "z-kochsalz",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "EL",

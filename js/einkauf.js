@@ -26,6 +26,13 @@
 //      Rezept.
 //   6. Was man nur ganz kaufen kann, wird NACH der Summe aufgerundet
 //      (T-0083): "7½ Eier" gibt es im Laden nicht.
+//   7. Vorrat (T-0091): Zutaten mit `vorrat: true` (Salz, Pfeffer, Zucker
+//      in Loeffeln, Kochfett) sind keine Einkaufsrechnung, sondern ein
+//      Blick in den Schrank. Sie stehen je Name einmal, ohne Menge, mit
+//      `vorrat: true` am Posten und hinter allen anderen. Mit einem
+//      gleichnamigen Posten MIT Menge ("60 g Zucker") verschmelzen sie
+//      nicht: der eine wird gekauft, der andere geprueft. Zutaten mit
+//      `einkaufen: false` (Leitungswasser) fehlen ganz.
 //
 // Jeder Posten merkt sich, aus welchen Rezepten er kommt — sonst steht
 // man im Laden vor "600 g Mehl" und weiss nicht mehr, wofuer.
@@ -42,6 +49,7 @@
   }
 
   function schluessel(zutat) {
+    if (zutat.vorrat === true) return zutat.name + "|vorrat";
     if (zutat.menge === null || zutat.menge === undefined) return zutat.name + "|ohne";
     var art = zutat.skalieren === false ? "fix" : "skaliert";
     return zutat.name + "|" + (grundeinheit(zutat.einheit)[0] || "") + "|" + art;
@@ -54,7 +62,7 @@
   function mengenloseEinordnen(posten, auswahl) {
     var folge = auswahl.map(function (a) { return a.rezept && a.rezept.titel; });
     return posten.filter(function (p) {
-      if (!p.mengenlos) return true;
+      if (!p.mengenlos || p.vorrat) return true;
       var mitMenge = posten.filter(function (q) { return !q.mengenlos && q.name === p.name; })[0];
       if (!mitMenge) return true;
       p.quellen.forEach(function (q) {
@@ -99,10 +107,12 @@
       var fixImRezept = Object.create(null);
 
       r.zutaten.forEach(function (z) {
+        if (z.einkaufen === false) return;  // Regel 7: Leitungswasser
         var k = schluessel(z);
         var vorhanden = posten.get(k);
-        var mengenlos = z.menge === null || z.menge === undefined;
-        var fix = z.skalieren === false;
+        var vorrat = z.vorrat === true;
+        var mengenlos = vorrat || z.menge === null || z.menge === undefined;
+        var fix = !vorrat && z.skalieren === false;
 
         if (!vorhanden) {
           vorhanden = {
@@ -114,6 +124,7 @@
             menge: mengenlos ? null : 0,
             menge_bis: null,
             mengenlos: mengenlos,
+            vorrat: vorrat,
             fix: fix,
             quellen: [],
             // Obergrenze wird IMMER mitgefuehrt, auch ohne Spanne — sonst
@@ -156,6 +167,8 @@
       delete p.hatSpanne;
       return kaufbar(p);
     }).sort(function (a, b) {
+      // Regel 7: der Vorrat hinter den Einkauf, sonst alphabetisch.
+      if (a.vorrat !== b.vorrat) return a.vorrat ? 1 : -1;
       return a.name.localeCompare(b.name, "de");
     });
   }

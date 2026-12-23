@@ -32,6 +32,7 @@
     },
     {
       "id": "z-oel",
+      "vorrat": true,
       "name": "Olivenöl",
       "menge": 1,
       "einheit": "EL",
@@ -39,6 +40,7 @@
     },
     {
       "id": "z-salz-teig",
+      "vorrat": true,
       "name": "Salz",
       "menge": 1,
       "einheit": "TL",
@@ -116,6 +118,7 @@
     },
     {
       "id": "z-salz-fuellung",
+      "vorrat": true,
       "name": "Salz",
       "menge": null,
       "einheit": null,
@@ -123,6 +126,7 @@
     },
     {
       "id": "z-pfeffer",
+      "vorrat": true,
       "name": "Schwarzer Pfeffer",
       "menge": null,
       "einheit": null,
