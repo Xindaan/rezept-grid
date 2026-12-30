@@ -25,8 +25,8 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
   2026-12-23.
 - **Ein kaputtes Rezept** faellt einzeln aus, mit Meldung; Uebersicht und
   andere Seiten laufen weiter (T-0077).
-- **T-0092 und T-0093 umgesetzt, noch nicht veroeffentlicht:** Zweig
-  `claude/entscheidungen-t0089-t0094`, wartet auf Freigabe.
+- **T-0092 und T-0093 veroeffentlicht** am 2026-12-30 (e9ecd0b), auf der
+  Live-Seite geprueft: alle fuenf Rezepte in drei Breiten ohne Fehler.
 - **Auslieferung:** `index.html` traegt je Datei eine Kennung aus dem
   Inhalt. Nach jeder Aenderung an `js/`, `css/` oder `rezepte/`:
   `node tools/build-manifest.js`, `index.html` mit committen (T-0086).
@@ -49,12 +49,11 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
 - Auf dem Telefon ansehen: Text und Platz der Lesehilfe, Kreise zum
   Abhaken, groessere Schrift, Einkaufsliste mit aufgerundeten Stueckzahlen.
 - Kochmodus einmal auf dem Telefon: Schirm bleibt an, Ton kommt (T-0076).
-- Freigabe: T-0092 und T-0093 auf `main` bringen und pushen (geht sofort live).
 
 ## Next actions
 
-1. T-0092 und T-0093 veroeffentlichen, sobald freigegeben.
-2. T-0089 und T-0094 warten auf ihren Ausloeser (TASK.md, Backlog).
+1. Nichts Faelliges. T-0089 und T-0094 warten auf ihren Ausloeser
+   (TASK.md, Backlog); T-0087 ist eine Idee.
 
 ## Termine
 
