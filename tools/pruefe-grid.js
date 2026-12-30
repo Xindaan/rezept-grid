@@ -2434,6 +2434,25 @@ pruefe("index.html: jeder Verweis auf eine eigene Datei traegt eine Kennung",
     [ruhig, anweisung.angesprungenMit.behavior], ["auto", "smooth"]);
   pruefe("Sprung/T-0081: der Fokus steht auf dem Wortlaut",
     [document.activeElement === anweisung, anweisung.tabIndex], [true, -1]);
+
+  // Und zurueck (T-0093): zur ersten Zutat der Stufe, nicht zur Zelle, die
+  // hoeher sein kann als der Schirm. "schwenken" ist so ein Fall: die
+  // eigene Zutat steht ganz unten.
+  function rueckweg(schrittId) {
+    var zeilen = sp.modell.spalten.filter(function (s) { return s.schritt.id === schrittId; })[0].eigeneZeilen;
+    var zelle = ziel.querySelector('[data-schritt="' + schrittId + '"]');
+    var zutat = zeilen.length
+      ? ziel.querySelector('.grid .zutat[data-zeile="' + Math.min.apply(null, zeilen) + '"]') : null;
+    var link = document.getElementById("anweisung-" + schrittId).querySelector(".zur-tabelle");
+    link.ausloesen("click");
+    return [link.tagName, link.getAttribute("aria-label"),
+            zutat && zutat.wurdeAngesprungen, zelle.wurdeAngesprungen,
+            document.activeElement === zelle.querySelector(".schritt-knopf")];
+  }
+  pruefe("Ruecksprung/T-0093: rollt zur Zutat, Fokus auf der Stufe", rueckweg("s-schwenken"),
+    ["BUTTON", "zur Tabelle: schwenken", true, false, true]);
+  pruefe("Ruecksprung/T-0093: ohne eigene Zutat rollt er zur Stufe", rueckweg("s-ruhen"),
+    ["BUTTON", "zur Tabelle: ruhen lassen", null, true, true]);
   document.activeElement = document.body;
 
   var wahl = ziel.querySelector(".portionen-wahl");

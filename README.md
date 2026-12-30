@@ -26,6 +26,8 @@ Dann http://localhost:8412 aufrufen.
 - **Einzelrezept**: `index.html?rezept=<id>`, z. B. `?rezept=eierkuchen`.
 - **Lesehilfe**: „So liest du das Rezept" über dem Rezept erklärt die
   Notation, am Telefon die Stufenliste, ab Tabletbreite die Tabelle.
+- **Tabelle**: Ein Tipp auf einen Schritt hebt seine Zutaten hervor und
+  springt zum Text darunter; „zur Tabelle" hinter dem Text führt zurück.
 - **Portionen**: Knöpfe im Kopf rechnen alle Mengen um. Gewichte dezimal,
   gezählte Zutaten als Küchenbrüche (`1½ TL`). Einzelne Zutaten sind von
   der Skalierung ausgenommen (Lorbeer, eine Prise Salz) und werden

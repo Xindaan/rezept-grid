@@ -14,36 +14,20 @@ nachstellen.
 
 ## Backlog
 
-- **T-0092** **Vorlage: Omelett-Hinweis mit fester Menge.** „1–2 EL
-  Schmand" waechst bei zwei Omeletts nicht mit (mengen-10). Optionen: (a)
-  „etwas Schmand" schreiben; (b) als Zutat mit Menge fuehren. Empfehlung:
-  (a), der Schmand ist nur ein Vorschlag. Rezeptinhalt, deshalb Vorlage.
+- **T-0094** **Uebersicht bei vielen Rezepten: wartet auf Ausloeser.**
+  Entschieden 2026-12-29 (Maintainer): warten. **Ausloeser: rund 25
+  Rezepte im Bestand** (heute 5; die Schwelle ist geschaetzt). Dann
+  zusammen bauen: Suchfeld ueber Titel, Untertitel und Tags, und das
+  Manifest nur mit Namen und Titeln, Volldaten nur per Doppelklick.
+  Grund: jede Seite laedt heute alle Rezepte (23 KB, bei 100 Rezepten
+  hochgerechnet rund 470 KB; architektur-12).
 
-- **T-0093** **Vorlage: Tipp auf eine Stufe (Tabelle).** Ein Tipp hebt die
-  Zutaten der Stufe hervor und rollt im selben Zug zum Wortlaut, bei
-  hohen Tabellen rund 600 px weit: die Hervorhebung ist dann aus dem Bild
-  (ui-gross-3; die Doppelwirkung ist eine Entscheidung aus T-0066).
-  Optionen: (a) erster Tipp hebt nur hervor, ein zweiter auf dieselbe
-  Stufe springt; (b) kleiner Knopf "Anweisung" in der Zelle, der Tipp
-  hebt nur hervor; (c) so lassen, dazu im Wortlaut ein Ruecksprung "zur
-  Tabelle". Empfehlung: (c) — aendert keine gelernte Geste und braucht
-  keinen Platz in den schmalen Zellen.
-
-- **T-0094** **Vorlage: Uebersicht bei vielen Rezepten.** Es gibt keine
-  Suche, und jede Seite laedt das Manifest mit allen Rezepten (heute
-  23 KB, bei 100 Rezepten rund 470 KB; architektur-12). Optionen: (a)
-  Suchfeld ueber Titel, Untertitel und Tags; (b) dazu Manifest nur mit
-  Namen und Titeln, Volldaten nur per Doppelklick; (c) warten.
-  Empfehlung: (c) bis etwa 25 Rezepte, dann (a) und (b) zusammen — bei
-  fuenf Karten sieht man alle auf einen Blick.
-
-- **T-0089** **Echter Offline-Betrieb (Vorlage, wartet auf Entscheidung).**
-  Frage: soll die App auch ohne Netz starten? T-0086 hilft nur, solange
-  der Browser die Seite noch im Zwischenspeicher hat. Optionen: (a) so
-  lassen; (b) Service Worker, der index.html, js/, css/ und rezepte/
-  vorhaelt — eine Datei, keine Abhaengigkeit, aber eine zweite Stelle,
-  an der alte Fassungen haengenbleiben koennen. Empfehlung: (a), bis der
-  Fall in der Kueche wirklich auftritt.
+- **T-0089** **Start ohne Netz: wartet auf Ausloeser.** Entschieden
+  2026-12-29 (Maintainer): so lassen. **Ausloeser: die App startet in der
+  Kueche wirklich einmal nicht, weil das Netz fehlt.** Dann Service Worker,
+  der index.html, js/, css/ und rezepte/ vorhaelt; Risiko ist eine zweite
+  Stelle, an der alte Fassungen haengenbleiben. T-0086 hilft nur, solange
+  der Browser die Seite noch im Zwischenspeicher hat.
 
 - **T-0087** **Planer: qualitaetskritische Stufen spaet legen (Idee).**
   Der Planer legt jede Stufe so frueh wie moeglich: Roestzwiebeln 25 Min
@@ -53,6 +37,23 @@ nachstellen.
   planer-3). Idee: Feld "so spaet wie moeglich" je Stufe.
 
 ## Done
+
+- **T-0093** (2026-12-30) **Ruecksprung "zur Tabelle".** Entschieden
+  2026-12-29 (Maintainer): Verhalten des Tipps lassen, Ruecksprung
+  ergaenzen. Hinter jedem Schritt im Wortlaut steht "zur Tabelle"; der
+  Link rollt zur ersten eigenen Zutat der Stufe und setzt den Fokus auf
+  die Stufe. Nicht zur Zelle: die ist bei spaeten Stufen hoeher als der
+  Schirm, die Zutat steht unten (erster Entwurf, im Browser durchgefallen).
+  `<button>` statt Anker, sonst ein Eintrag mehr im Verlauf. Nicht im
+  Druck. Unter 600 px (Telefon hochkant) gibt es weder Tabelle noch
+  Wortlaut-Abschnitt und damit auch keinen Link. 487 -> 489 Pruefungen,
+  3 Negativproben je rot. Browser: alle 31 Stufen in 667x375, 844x390,
+  768x1024 und 1280x800 per Tastatur, je Rezept ein echter Tipp,
+  Trefferhoehe 44 px, keine Konsolenfehler.
+
+- **T-0092** (2026-12-30) **Omelett-Hinweis ohne feste Menge.**
+  Entschieden 2026-12-29 (Maintainer): "etwas Schmand oder Crème
+  fraîche" statt "1–2 EL" (mengen-10).
 
 - **T-0090** (2026-12-23) **Pruefung vor dem Push erzwungen.** Option (b)
   nach Freigabe 23.12. (Maintainer: rezept-grid "alles frei"; Wahl nach

@@ -1,6 +1,6 @@
 # STATE.md — rezept-grid
 
-Stand: 2026-12-23. Langtext bis 08.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
+Stand: 2026-12-30. Langtext bis 08.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
 
 ## Ziel
 
@@ -25,10 +25,12 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
   2026-12-23.
 - **Ein kaputtes Rezept** faellt einzeln aus, mit Meldung; Uebersicht und
   andere Seiten laufen weiter (T-0077).
+- **T-0092 und T-0093 umgesetzt, noch nicht veroeffentlicht:** Zweig
+  `claude/entscheidungen-t0089-t0094`, wartet auf Freigabe.
 - **Auslieferung:** `index.html` traegt je Datei eine Kennung aus dem
   Inhalt. Nach jeder Aenderung an `js/`, `css/` oder `rezepte/`:
   `node tools/build-manifest.js`, `index.html` mit committen (T-0086).
-- **Pruefung:** `node tools/pruefe-grid.js` — 487 gruen (2026-12-23).
+- **Pruefung:** `node tools/pruefe-grid.js` — 489 gruen (2026-12-30).
   Prueft Schema, Layout, Zeitplan, Manifest, Kennungen und per
   `tools/dom-attrappe.js` die DOM-Schicht.
 - Vorschau: `python3 -m http.server 8412 --bind 127.0.0.1`.
@@ -47,11 +49,12 @@ auf, Einkaufsliste und Kochmodus sind auf dem Telefon bedienbar, und
 - Auf dem Telefon ansehen: Text und Platz der Lesehilfe, Kreise zum
   Abhaken, groessere Schrift, Einkaufsliste mit aufgerundeten Stueckzahlen.
 - Kochmodus einmal auf dem Telefon: Schirm bleibt an, Ton kommt (T-0076).
-- Vorlagen T-0089, T-0092 bis T-0094 entscheiden (je mit Empfehlung in TASK.md).
+- Freigabe: T-0092 und T-0093 auf `main` bringen und pushen (geht sofort live).
 
 ## Next actions
 
-1. Vorlagen T-0089, T-0092 bis T-0094, sobald entschieden.
+1. T-0092 und T-0093 veroeffentlichen, sobald freigegeben.
+2. T-0089 und T-0094 warten auf ihren Ausloeser (TASK.md, Backlog).
 
 ## Termine
 
@@ -59,10 +62,10 @@ keine
 
 ## Letzte Done
 
+- T-0093 Ruecksprung "zur Tabelle" im Wortlaut (2026-12-30)
+- T-0092 Omelett-Hinweis ohne feste Menge (2026-12-30)
 - T-0090 Pruefung vor dem Push per pre-push-Hook (2026-12-23)
 - T-0091 Vorrat auf der Einkaufsliste, Leitungswasser raus (2026-12-23)
 - T-0080 Pruefsuite: Oberflaeche geprueft, Attrappe treuer (2026-12-22)
-- T-0085 Gemeinsame Bausteine in `js/dom.js`, Doku auf Stand (2026-12-22)
-- T-0082 Lesehilfe, Klartext, Schriftgroessen, Abhak-Kreis (2026-12-22)
 
 <!-- snapshot-ende -->

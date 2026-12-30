@@ -672,6 +672,25 @@ td.schritt {
 .anweisungen strong { margin-right: .4rem; }
 .anweisung-text { color: var(--tinte); }
 
+/* Rueckweg zur Stufe in der Tabelle (T-0093). Sieht aus wie ein Link und
+   steht hinter dem Satz, damit die Liste nicht laenger wird. */
+.zur-tabelle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--akzent);
+  font: inherit;
+  font-size: .85rem;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  cursor: pointer;
+}
+.zur-tabelle:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+/* Luft nach oben, wenn der Rueckweg die Zeile an den Rand holt. */
+td.schritt,
+td.zutat { scroll-margin-top: 1rem; }
+
 .hinweise ul { margin: 0; padding-left: 1.3rem; }
 .hinweise li { margin-bottom: .35rem; }
 
@@ -1143,6 +1162,7 @@ body.kochmodus .zutat.koch-neu { border-bottom-color: var(--akzent); }
 .koch-knopf,
 .rezept-karte,
 .zurueck-link,
+.zur-tabelle,
 .einkauf-posten,
 .schritt-tippbar,
 .zutat[role="checkbox"] {
@@ -1154,6 +1174,7 @@ body.kochmodus .zutat.koch-neu { border-bottom-color: var(--akzent); }
 .koch-knopf:active:not(:disabled) { background: var(--flaeche2); }
 .rezept-karte:active { border-color: var(--gitter); background: var(--flaeche2); }
 .zurueck-link:active { color: var(--tinte); }
+.zur-tabelle:active { color: var(--tinte); }
 .einkauf-posten:active { background: var(--flaeche2); }
 .schritt-tippbar:active::after { box-shadow: inset 0 0 0 2px var(--akzent); }
 .zutat[role="checkbox"]:active { background: var(--flaeche2); }
@@ -1203,6 +1224,18 @@ body.kochmodus .zutat.koch-neu { border-bottom-color: var(--akzent); }
   }
   .grid td.menge,
   .grid td.zutat { padding-block: .7rem; }
+  /* 44 px als Trefferflaeche um den Link herum, nicht als Hoehe: die zog
+     die Zeile im Satz auseinander. Der Abstand haelt die Flaechen zweier
+     einzeiliger Schritte getrennt. */
+  .zur-tabelle { position: relative; }
+  .zur-tabelle::after {
+    content: "";
+    position: absolute;
+    inset: 50% -.5rem auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+  .anweisungen li { margin-bottom: 1.35rem; }
   .einkauf-posten { min-height: 44px; }
   .karte-wahl { min-height: 44px; }
   .karte-wahl input { width: 24px; height: 24px; }
@@ -1607,6 +1640,7 @@ body.kochmodus .stufe.koch-erledigt { opacity: .45; }
      stehen Mengen ohne Bezug da. */
   .koch-start,
   .zurueck-link,
+  .zur-tabelle,
   .einkauf-leiste,
   .karte-wahl,
   .koch-leiste,

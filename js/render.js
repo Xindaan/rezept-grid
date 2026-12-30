@@ -587,7 +587,37 @@
     return box;
   }
 
-  function schritteBauen(rezept) {
+  // Der Rueckweg zum Sprung aus der Tabelle (T-0093): bei hohen Tabellen
+  // sind die hervorgehobenen Zutaten nach dem Sprung aus dem Bild. Ein
+  // <button> und kein <a href="#...">: der Anker legte einen Eintrag im
+  // Verlauf an, und "Zurueck" fuehrte nicht mehr zur Uebersicht.
+  //
+  // Gerollt wird zur ersten eigenen Zutat der Stufe, nicht zur Zelle: die
+  // ist bei spaeten Stufen hoeher als der Schirm (Maultaschen 1131 px),
+  // und die Zutat steht an ihrem unteren Ende.
+  function ruecksprungBauen(spalte, tabelle) {
+    var schritt = spalte.schritt;
+    var zelle = tabelle.querySelector('[data-schritt="' + schritt.id + '"]');
+    var zeilen = spalte.eigeneZeilen || [];
+    var ziel = zeilen.length
+      ? tabelle.querySelector('.zutat[data-zeile="' + Math.min.apply(null, zeilen) + '"]')
+      : zelle;
+    var knopf = el("button", "zur-tabelle", "zur Tabelle");
+    knopf.type = "button";
+    knopf.setAttribute("aria-label", "zur Tabelle: " + schritt.titel);
+    knopf.addEventListener("click", function () {
+      ziel.scrollIntoView({
+        behavior: global.RezeptDom.bildlauf(), block: "start", inline: "nearest"
+      });
+      // Der Fokus geht mit, wie auf dem Hinweg (T-0081).
+      (zelle.querySelector(".schritt-knopf") || zelle).focus({ preventScroll: true });
+    });
+    return knopf;
+  }
+
+  // Den Rueckweg bekommen nur Stufen, die im Modell und damit in der
+  // Tabelle stehen: was das Grid nicht darstellen kann, laesst es weg.
+  function schritteBauen(rezept, modell, tabelle) {
     var box = el("section", "anweisungen");
     box.appendChild(el("h2", null, "Schritte im Wortlaut"));
     var liste = el("ol");
@@ -597,6 +627,11 @@
       li.id = "anweisung-" + s.id;
       li.appendChild(el("strong", null, s.titel));
       li.appendChild(el("span", "anweisung-text", s.anweisung));
+      var spalte = modell.spalten.filter(function (sp) { return sp.schritt.id === s.id; })[0];
+      if (spalte && s.anweisung) {
+        li.appendChild(document.createTextNode(" "));
+        li.appendChild(ruecksprungBauen(spalte, tabelle));
+      }
       liste.appendChild(li);
     });
     box.appendChild(liste);
@@ -1330,7 +1365,7 @@
     var anhang = anhangBauen(rezept);
     if (anhang) ziel.appendChild(anhang);
 
-    ziel.appendChild(schritteBauen(rezept));
+    ziel.appendChild(schritteBauen(rezept, modell, tabelle));
     var hinweise = hinweiseBauen(rezept);
     if (hinweise) ziel.appendChild(hinweise);
     var quelle = quelleBauen(rezept);

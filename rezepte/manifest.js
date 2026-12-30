@@ -1,7 +1,7 @@
 // GENERIERT von tools/build-manifest.js — nicht von Hand bearbeiten.
 // Quelle der Wahrheit sind die .json-Dateien in diesem Ordner.
 window.REZEPTE = window.REZEPTE || {};
-window.REZEPTE_STAND = "2026-12-23";
+window.REZEPTE_STAND = "2026-12-30";
 
 window.REZEPTE["eierkuchen"] = {
   "schema": 1,
@@ -582,7 +582,7 @@ window.REZEPTE["omelett-mit-pilzen"] = {
     }
   ],
   "hinweise": [
-    "Cremiger wird das Omelett, wenn 1–2 EL Schmand oder Crème fraîche mit in die Eimasse kommen.",
+    "Cremiger wird das Omelett, wenn etwas Schmand oder Crème fraîche mit in die Eimasse kommen.",
     "Für mehrere Personen die Omeletts nacheinander braten — zu viel Eimasse auf einmal wird in der Pfanne zu Rührei, weil sie nicht mehr gleichmäßig stockt.",
     "Die Pilze erst würzen, wenn sie Farbe haben: Salz zu früh zieht Wasser, und sie kochen statt zu braten. Der Zucker unterstützt die Bräunung."
   ]
